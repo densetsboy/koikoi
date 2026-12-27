@@ -6,7 +6,7 @@
 
 - [x] **T01** GitHub リポジトリ作成 → push → Actions を緑にする（2026-12-27、https://github.com/densetsboy/koikoi）
   - 完了条件: `Build & Release` の全ジョブが success
-- [ ] **T02** Mac アプリをローカルビルドして起動
+- [x] **T02** Mac アプリをローカルビルドして起動（2026-12-27、本人が公開版の Mac アプリで再起動を2、3回繰り返して確認）
   - 完了条件: ウィンドウが出て、ノート作成→入力→再起動で残っている
 - [x] **T03** PWA を Codespaces `:8080` で開く（2026-12-27、Codespaces の代わりに同じ `http.server` 起動 + Chromium で確認）
   - 完了条件: コンソールエラー0、ノート作成→リロードで残る

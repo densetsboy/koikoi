@@ -4,7 +4,7 @@
 
 | 症状 | 原因 | 対処 |
 |---|---|---|
-| `xcodegen: command not found` | brew install 前 | workflow に `brew install xcodegen` があるか確認 |
+| `xcodegen: command not found` | XcodeGen 未導入 | workflow の `Install XcodeGen` が成功しているか確認（Intel ランナーの brew は遅いため公式バイナリを使用） |
 | `xcodebuild: error: scheme not found` | project.yml のターゲット名と不一致 | `KoikoiMac` / `KoikoiOS` を確認 |
 | `koikoi.app` が見つからない | `PRODUCT_NAME` 未設定 | `project.yml` に `PRODUCT_NAME: koikoi` |
 | `Pages not enabled` | configure-pages の enablement | `enablement: true` を確認。だめなら Settings→Pages を手動で GitHub Actions に |

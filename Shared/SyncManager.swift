@@ -191,6 +191,6 @@ extension NoteStore: SyncLocal {
     func syncReadImage(_ name: String) -> Data? { try? Data(contentsOf: imagesURL.appendingPathComponent(name)) }
     func syncWriteImage(_ name: String, _ data: Data) throws {
         try data.write(to: imagesURL.appendingPathComponent(name), options: .atomic)
-        objectWillChange.send()
+        imagesRevision += 1
     }
 }

@@ -3,6 +3,7 @@ import PhotosUI
 
 struct iOSContentView: View {
     @EnvironmentObject var store: NoteStore
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         NavigationStack {
@@ -22,7 +23,10 @@ struct iOSContentView: View {
                         }
                     }
                 }
+                .listRowBackground(Theme.veil(scheme))
             }
+            .scrollContentBackground(.hidden)
+            .background(KoikoiPond())
             .navigationTitle("koikoi")
             .searchable(text: $store.query, prompt: "検索")
             .toolbar {
@@ -64,9 +68,11 @@ struct iOSEditorView: View {
                 TextEditor(text: Binding(
                     get: { n.body },
                     set: { store.update(id: noteID, body: $0) }
-                )).font(.body).padding(.horizontal)
+                )).font(.body).scrollContentBackground(.hidden).padding(.horizontal)
             }
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(KoikoiPond())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {

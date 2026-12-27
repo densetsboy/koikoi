@@ -65,6 +65,7 @@ zsh -ic 'fellow -p "$(cat task.txt)" --output-format json --strict-mcp-config --
 
 - Claude が、最新の main を取り込んだコミットを作業ブランチに用意する。作者は GitHub の非公開用アドレスにする。
 - Grok Bot は、main をそのコミットへ**早送り（fast-forward）**するだけにする。GitHub のマージボタンやマージ API は使わない。承認したコミットと main の中身を必ず同じにし、作者欄を非公開用アドレスに保つため。
+- main のビルドや公開が動いている間は、`[実行]` の Issue を作らない。別の変更が先に入るとコミットが古くなり、アプリの変更どうしでは先の公開が取り消されるため。
 - 早送りできないときは、強制せずに「中止」とする。Claude が用意し直す。
 - Grok Bot が早送りできない場合は、本人の承認を Claude のチャットで受け、Claude が行う。
 

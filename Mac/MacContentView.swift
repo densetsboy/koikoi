@@ -237,8 +237,8 @@ struct BodyPane: View {
     @ViewBuilder private var content: some View {
         switch store.mode {
         case .edit: editor
-        case .preview: MarkdownView(text: bodyText, imagesURL: store.imagesURL)
-        case .split: HSplitView { editor; MarkdownView(text: bodyText, imagesURL: store.imagesURL) }
+        case .preview: MarkdownView(text: bodyText, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision)
+        case .split: HSplitView { editor; MarkdownView(text: bodyText, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision) }
         }
     }
 

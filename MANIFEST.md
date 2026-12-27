@@ -40,7 +40,7 @@
 | `PWA/app.js` | 450 | PWA全ロジック | 高 |
 | `PWA/sync.js` | 400 | 同期エンジン・暗号化・GitHub（JS） | **低（互換性）** |
 | `PWA/sync-ui.js` | 140 | 同期の時機・設定画面 | 低 |
-| `tests/` | - | 同期のテスト（JS / Swift）と互換見本 | 低 |
+| `tests/` | - | 同期と画像表示のテスト（JS / Swift）と互換見本 | 低 |
 | `PWA/sw.js` | 35 | Service Worker | 低 |
 | `PWA/sw-register.js` | 3 | Service Worker の登録 | 低 |
 | `PWA/manifest.webmanifest` | 20 | PWAメタ | 低 |

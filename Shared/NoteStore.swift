@@ -25,6 +25,7 @@ final class NoteStore: ObservableObject {
         }
     }
     @Published var selectedID: UUID?
+    @Published var imagesRevision = 0 // 同期で画像が届くたびに増える
     @Published var query: String = ""
     @Published var mode: EditorMode = .split
     @Published var showTrash: Bool = false

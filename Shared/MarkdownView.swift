@@ -142,6 +142,8 @@ enum Markdown {
 struct MarkdownView: View {
     let text: String
     let imagesURL: URL
+    /// 画像が後から届いたことを伝える番号。本文が同じでも、変われば描き直す
+    var imagesRevision = 0
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {

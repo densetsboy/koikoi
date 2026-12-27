@@ -46,7 +46,8 @@
 | `PWA/manifest.webmanifest` | 20 | PWAメタ | 低 |
 | `PWA/koi.js` | 220 | 背景を泳ぐ、文字でできた錦鯉 | 低 |
 | `Shared/KoikoiPond.swift` | 240 | 同上（Mac / iOS。`koi.js` と同じ計算） | 低 |
-| `tools/make-icons.py` | 180 | 鯉のドット絵アイコンを全サイズ書き出す | 低 |
+| `tools/icon.svg` | 1 | アイコンの元の絵 | 低 |
+| `tools/make-icons.js` | 45 | `icon.svg` から全サイズの PNG を書き出す（要 Playwright） | 低 |
 
 ## 依存関係
 

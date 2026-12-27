@@ -23,7 +23,7 @@ cp Mac/*.swift Mac/*.entitlements  "$OUT/src/Mac/"
 cp iOS/*.swift              "$OUT/src/iOS/"
 cp -R Mac/Assets.xcassets    "$OUT/src/Mac/"
 cp -R iOS/Assets.xcassets    "$OUT/src/iOS/"
-mkdir -p "$OUT/src/tools" && cp tools/make-icons.py "$OUT/src/tools/"
+mkdir -p "$OUT/src/tools" && cp tools/* "$OUT/src/tools/"
 cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js PWA/koi.js PWA/sync.js PWA/sync-ui.js \
    PWA/manifest.webmanifest PWA/icon-*.png "$OUT/src/PWA/"
 

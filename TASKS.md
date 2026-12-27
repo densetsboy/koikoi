@@ -36,7 +36,7 @@
 - [~] **T24** Mac・iPhone・Web の自動同期（`SYNC.md`）
   - 完了条件: 本人の実機で、2台以上の間で作成・編集・画像が往復する
 
-- [x] **T24** 鯉のドット絵アイコン（Mac / iPhone / PWA。絵は `tools/make-icons.py` の `GRID`）
+- [x] **T24** 鯉のアイコン（Mac / iPhone / PWA。元の絵は `tools/icon.svg`）
 - [~] **T25** 背景に、文字でできた錦鯉を泳がせる（PWA はローカル Chromium で確認済み。Mac / iPhone の実機での見た目は未確認）
 
 ## スコープ外（明示的にやらない）

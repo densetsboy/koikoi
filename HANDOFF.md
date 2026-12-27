@@ -37,7 +37,7 @@
 ### 未完了 / 未検証
 - [ ] 実機・実ブラウザでの動作確認（**コードは書けたが一度も実行していない**）
 - [ ] 初回 GitHub push と Actions の緑化
-- [x] PWA アイコンPNGのリポジトリ投入（`python3 tools/make-icons.py` で再生成できる）
+- [x] PWA アイコンPNGのリポジトリ投入（`node tools/make-icons.js` で再生成できる）
 - [ ] Mac アプリの Gatekeeper 挙動確認（ad-hoc署名）
 - [ ] AltStore での実インストール確認
 - [ ] iPhone での日本語IME・キーボード回避のUX確認

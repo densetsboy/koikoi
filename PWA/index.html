@@ -2,6 +2,9 @@
 <html lang="ja" data-theme="light">
 <head>
 <meta charset="utf-8">
+<!-- 通信先の制限。外部へ接続する機能を足すときは connect-src にその接続先だけを追加する -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -70,10 +73,6 @@
 
 </div>
 <script src="app.js"></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
-  }
-</script>
+<script src="sw-register.js"></script>
 </body>
 </html>

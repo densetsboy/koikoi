@@ -30,7 +30,7 @@
 |---|---|---|
 | `mac` | macos-15-intel | XcodeGen → xcodebuild → zip → artifact |
 | `ios` | macos-15-intel | XcodeGen → xcodebuild → Payload → ipa → artifact |
-| `release` | ubuntu | アイコン生成 → AltStoreソース生成 → Pages artifact → Release作成 |
+| `release` | ubuntu | AltStoreソース生成 → Pages artifact → Release作成 |
 | `pages` | ubuntu | Pages デプロイ |
 
 `permissions` で `contents: write` / `pages: write` / `id-token: write` を付与。

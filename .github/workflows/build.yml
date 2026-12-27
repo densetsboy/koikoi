@@ -77,18 +77,6 @@ jobs:
         with: { name: ios }
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
         with: { enablement: true }
-      - name: Install ImageMagick
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick fonts-dejavu
-      - name: Generate icons
-        run: |
-          IM=$(command -v magick || command -v convert)
-          $IM -size 512x512 gradient:'#1a1a1a-#3a3a3a' \
-            -gravity center -font DejaVu-Sans-Bold -pointsize 280 \
-            -fill white -annotate +0+20 'k' PWA/icon-512.png
-          $IM PWA/icon-512.png -resize 192x192 PWA/icon-192.png
-          $IM PWA/icon-512.png -resize 180x180 PWA/icon-180.png
       - name: Generate AltStore source
         run: |
           SIZE=$(stat -c%s koikoi.ipa)

@@ -11,7 +11,7 @@ struct MacContentView: View {
             Rectangle().fill(Theme.border(scheme)).frame(width: 1)
             EditorView()
         }
-        .background(Theme.bg(scheme))
+        .background(KoikoiPond())
         .preferredColorScheme(appearance == "light" ? .light
                               : appearance == "dark" ? .dark : nil)
         .onReceive(NotificationCenter.default.publisher(
@@ -91,7 +91,7 @@ struct SidebarView: View {
                 ThemeToggle()
             }.padding(.horizontal, 16).padding(.vertical, 10)
         }
-        .background(Theme.sidebar(scheme))
+        .background(Theme.veil(scheme))
     }
 }
 
@@ -153,7 +153,7 @@ struct EditorView: View {
                 }.foregroundStyle(Theme.sub(scheme))
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-        }.background(Theme.bg(scheme))
+        }
     }
 }
 
@@ -244,7 +244,7 @@ struct BodyPane: View {
     private var editor: some View {
         TextEditor(text: bodyBinding)
             .font(.system(size: 15)).foregroundStyle(Theme.text(scheme))
-            .scrollContentBackground(.hidden).background(Theme.bg(scheme))
+            .scrollContentBackground(.hidden)
             .padding(.horizontal, 34)
     }
 }

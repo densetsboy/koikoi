@@ -37,7 +37,9 @@
 | `PWA/sw.js` | 35 | Service Worker | 低 |
 | `PWA/sw-register.js` | 3 | Service Worker の登録 | 低 |
 | `PWA/manifest.webmanifest` | 20 | PWAメタ | 低 |
-| `PWA/icons.html` | 35 | アイコン生成（手動用） | 低 |
+| `PWA/koi.js` | 150 | 背景を泳ぐ鯉の影 | 低 |
+| `Shared/KoikoiPond.swift` | 165 | 同上（Mac / iOS。`koi.js` と同じ計算） | 低 |
+| `tools/make-icons.py` | 180 | 鯉のドット絵アイコンを全サイズ書き出す | 低 |
 
 ## 依存関係
 
@@ -57,6 +59,5 @@ build/
 Payload/
 *.ipa
 *.zip
-PWA/icon-*.png   ← CIが生成するが、リポジトリに置いてもよい
 PWA/altstore-source.json  ← CIが生成
 ```

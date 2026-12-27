@@ -11,6 +11,11 @@ enum Theme {
     static func hover(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x262626) : Color(hex: 0xF2F2F0) }
     static func selected(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x2F2F2F) : Color(hex: 0xEFEFED) }
     static func code(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x232323) : Color(hex: 0xF5F5F4) }
+
+    // 背景の鯉の影。値は PWA/styles.css の --koi / --koi-alpha / --veil と揃える
+    static func koi(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0xF2EBDA) : Color(hex: 0x1E1A14) }
+    static func koiOpacity(_ s: ColorScheme) -> Double { s == .dark ? 0.09 : 0.1 }
+    static func veil(_ s: ColorScheme) -> Color { (s == .dark ? Color(hex: 0x303030) : Color(hex: 0xECECE8)).opacity(0.3) }
 }
 
 extension Color {

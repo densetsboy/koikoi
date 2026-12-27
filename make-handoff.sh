@@ -21,8 +21,11 @@ cp .github/workflows/build.yml     "$OUT/src/.github/workflows/"
 cp Shared/*.swift           "$OUT/src/Shared/"
 cp Mac/*.swift Mac/*.entitlements  "$OUT/src/Mac/"
 cp iOS/*.swift              "$OUT/src/iOS/"
-cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js \
-   PWA/manifest.webmanifest PWA/icons.html "$OUT/src/PWA/"
+cp -R Mac/Assets.xcassets    "$OUT/src/Mac/"
+cp -R iOS/Assets.xcassets    "$OUT/src/iOS/"
+mkdir -p "$OUT/src/tools" && cp tools/make-icons.py "$OUT/src/tools/"
+cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js PWA/koi.js \
+   PWA/manifest.webmanifest PWA/icon-*.png "$OUT/src/PWA/"
 
 # アーカイブ
 zip -r "${OUT}.zip" "$OUT" -x "*/.*" >/dev/null

@@ -10,6 +10,7 @@
 | TASKS.md | タスクと受け入れ条件 | 全員 |
 | ENVIRONMENT.md | Codespaces/Actions | 環境構築する人 |
 | DECISIONS.md | 設計判断の理由 | 変更を入れる人 |
+| SYNC.md | 同期の使い方・規則・ファイル形式 | 使う人・同期を触る人 |
 | TROUBLESHOOTING.md | 症状別対処 | 詰まった人 |
 | MANIFEST.md | これ | 全員 |
 | STATE.json | 機械可読な状態 | ツール |
@@ -25,6 +26,9 @@
 | `Shared/Theme.swift` | 25 | 配色。ダークモード | 低 |
 | `Shared/NoteStore.swift` | 400 | 状態管理・永続化・公開処理 | 中 |
 | `Shared/MarkdownView.swift` | 150 | Markdownレンダラ（Swift） | 中 |
+| `Shared/SyncEngine.swift` | 480 | 同期エンジン・暗号化・GitHub（Swift） | **低（互換性）** |
+| `Shared/SyncManager.swift` | 230 | 同期の時機・キーチェーン | 低 |
+| `Shared/SyncView.swift` | 120 | 同期の設定画面 | 低 |
 | `Mac/KoikoiApp.swift` | 30 | Macエントリ・メニュー | 低 |
 | `Mac/MacContentView.swift` | 330 | Mac UI全部 | 高 |
 | `Mac/koikoi.entitlements` | 8 | サンドボックス | 低 |
@@ -34,6 +38,9 @@
 | `PWA/index.html` | 80 | マークアップ | 中 |
 | `PWA/styles.css` | 200 | スタイル・ダークモード | 高 |
 | `PWA/app.js` | 450 | PWA全ロジック | 高 |
+| `PWA/sync.js` | 400 | 同期エンジン・暗号化・GitHub（JS） | **低（互換性）** |
+| `PWA/sync-ui.js` | 140 | 同期の時機・設定画面 | 低 |
+| `tests/` | - | 同期のテスト（JS / Swift）と互換見本 | 低 |
 | `PWA/sw.js` | 35 | Service Worker | 低 |
 | `PWA/sw-register.js` | 3 | Service Worker の登録 | 低 |
 | `PWA/manifest.webmanifest` | 20 | PWAメタ | 低 |

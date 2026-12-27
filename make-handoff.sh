@@ -6,7 +6,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/prompts" "$OUT/src"
 
 # ドキュメント
-cp README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
+cp SYNC.md README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
    DECISIONS.md TROUBLESHOOTING.md MANIFEST.md STATE.json \
    make-handoff.sh "$OUT/" 2>/dev/null || true
 cp prompts/*.md "$OUT/prompts/" 2>/dev/null || true

@@ -5,7 +5,7 @@ Claude は作業前に必ず `HANDOFF.md` と `TASKS.md` も参照すること�
 ## プロジェクト
 
 オフライン下書きアプリ「koikoi」。Mac(SwiftUI) / iPhone PWA(素のJS) / iPhone(SwiftUI) の3クライアント。
-サーバーなし、外部APIなし、DBなし。保存形式は Markdown + frontmatter。
+自前のサーバーなし、DBなし。外部APIは同期（GitHub、`SYNC.md`）だけ。保存形式は Markdown + frontmatter。
 
 ## ディレクトリ
 
@@ -47,12 +47,14 @@ gh run watch
 - **JS**: `innerHTML` にユーザー入力を入れるときは必ず `esc()` を通す。
 - **命名**: アプリ名は `koikoi`（小文字）。Swiftの型名は `Koikoi*`。
 - **色**: 直接 `Color.white` 等を書かず `Theme.*(scheme)` を使う。ダークモード対応が壊れるため。
+- **同期**: `PWA/sync.js` と `Shared/SyncEngine.swift` は同じ規則の2実装。必ず両方を直し、両方のテストを通す。
 - **保存**: `NoteStore` の `scheduleSave()` 経由。直接ファイル書き込みしない。
 
 ## 触ってはいけないもの
 
 - `Shared/NoteStore.swift` の `encode` / `decode` … 保存形式の互換性。変えるならマイグレーション必須。
 - `PWA/app.js` の `KEY = 'koikoi.notes.v1'` … 変えると既存ユーザーデータが消える。
+- 同期の暗号化とファイル形式（`SYNC.md`）… 変えると他の端末と同期できなくなる。
 - `project.yml` の `PRODUCT_NAME: koikoi` … Actions のパスと直結。
 - `.github/workflows/build.yml` の scheme 名 `KoikoiMac` / `KoikoiOS`。
 

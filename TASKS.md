@@ -12,7 +12,7 @@
   - 完了条件: コンソールエラー0、ノート作成→リロードで残る
 - [ ] **T04** iPhone Safari で PWA をホーム画面追加 → 機内モードで起動
   - 完了条件: オフラインで起動し、入力できる
-- [ ] **T05** Releases の4URLが全部 200 を返す
+- [x] **T05** Releases の4URLが全部 200 を返す（2026-12-27 確認）
   - `koikoi-mac.zip` / `koikoi.ipa` / `altstore-source.json` / Pages index
 
 ## P1 — 直す（実行して見つかったバグ）

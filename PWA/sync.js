@@ -364,6 +364,7 @@ async function syncOnce({ local, remote, key, state, saveState = async () => {} 
     if (have && !v){
       const bytes = await local.readImage(name);
       if (bytes) await remote.put(path, await seal(key, path, bytes), null);
+      else result.skipped++;
     } else if (!have && v){
       await local.writeImage(name, await open(key, path, await remote.get(path, v)));
     }

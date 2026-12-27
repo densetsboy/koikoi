@@ -6,7 +6,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/prompts" "$OUT/src"
 
 # ドキュメント
-cp README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
+cp SYNC.md README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
    DECISIONS.md TROUBLESHOOTING.md MANIFEST.md STATE.json \
    make-handoff.sh "$OUT/" 2>/dev/null || true
 cp prompts/*.md "$OUT/prompts/" 2>/dev/null || true
@@ -24,7 +24,7 @@ cp iOS/*.swift              "$OUT/src/iOS/"
 cp -R Mac/Assets.xcassets    "$OUT/src/Mac/"
 cp -R iOS/Assets.xcassets    "$OUT/src/iOS/"
 mkdir -p "$OUT/src/tools" && cp tools/make-icons.py "$OUT/src/tools/"
-cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js PWA/koi.js \
+cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js PWA/koi.js PWA/sync.js PWA/sync-ui.js \
    PWA/manifest.webmanifest PWA/icon-*.png "$OUT/src/PWA/"
 
 # アーカイブ

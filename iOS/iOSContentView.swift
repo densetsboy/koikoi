@@ -35,6 +35,7 @@ struct iOSContentView: View {
                         Image(systemName: store.showTrash ? "trash.fill" : "trash")
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) { SyncButton() }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { store.createNote() } label: {
                         Image(systemName: "square.and.pencil")

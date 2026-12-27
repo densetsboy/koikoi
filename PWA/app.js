@@ -28,6 +28,8 @@ let selectedTag = null;
 let mode = localStorage.getItem(MKEY) || 'edit';
 let saveTimer = null;
 let toastTimer = null;
+let lastRaw = null;   /* このタブが最後に読み書きした保存内容 */
+let sync = null;
 
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
   .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -37,7 +39,7 @@ const isLocalImage = u => {
   try { const x = new URL(u, location.href); return x.origin === location.origin || x.protocol === 'data:'; }
   catch(e){ return false; }
 };
-const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const { newId, normalizeId, encodeNote } = globalThis.KoikoiSync;
 const nowISO = () => new Date().toISOString();
 const getNote = id => notes.find(n => n.id === id) || null;
 
@@ -99,13 +101,23 @@ async function getAllImages(){
 function load(){
   try {
     const raw = localStorage.getItem(KEY);
+    lastRaw = raw;
     notes = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(notes)) notes = [];
+    for (const n of notes) n.id = normalizeId(n.id); /* Mac / iPhone 版と同じUUIDにそろえる */
   } catch(e){ notes = []; }
 }
-function persist(){
-  try { localStorage.setItem(KEY, JSON.stringify(notes)); }
-  catch(e){ flash('保存に失敗しました'); }
+/* 別のタブが保存した内容を取り込む。入力途中のものがあれば先にこのタブを優先する */
+function reloadIfChanged(){
+  if (saveTimer || localStorage.getItem(KEY) === lastRaw) return;
+  load(); refreshAfterSync();
+}
+function persist({ fromSync = false } = {}){
+  const pending = !!saveTimer; /* 同期の書き込みに重なった、ユーザーの入力 */
+  clearTimeout(saveTimer); saveTimer = null;
+  try { const raw = JSON.stringify(notes); localStorage.setItem(KEY, raw); lastRaw = raw; }
+  catch(e){ flash('保存に失敗しました'); if (fromSync) throw e; return; }
+  if ((!fromSync || pending) && sync) sync.changed();
 }
 function scheduleSave(){
   clearTimeout(saveTimer);
@@ -223,8 +235,11 @@ function renderTags(){
 function renderPreview(){
   const n = getNote(currentId);
   el.preview.innerHTML = renderMarkdown(n ? n.body : '');
-  el.preview.querySelectorAll('img[data-img-id]').forEach(async img => {
-    const id = img.dataset.imgId;
+  el.preview.querySelectorAll('img').forEach(async img => {
+    /* Mac / iPhone 版から同期した画像は images/xxx.png の形で参照されている */
+    const src = img.getAttribute('src') || '';
+    const id = img.dataset.imgId || (src.startsWith('images/') ? src.slice(7) : '');
+    if (!id) return;
     const blob = await getImage(id);
     if (blob) img.src = URL.createObjectURL(blob);
   });
@@ -402,6 +417,7 @@ async function importFile(file){
       let added = 0, updated = 0;
       for (const n of arr){
         if (!n || !n.id) continue;
+        n.id = normalizeId(n.id);
         const i = notes.findIndex(x => x.id === n.id);
         if (i === -1){ notes.push(n); added++; }
         else if ((n.updated || '') > (notes[i].updated || '')){ notes[i] = n; updated++; }
@@ -432,7 +448,7 @@ function applyTheme(t){
 
 /* ---------- events ---------- */
 el.newBtn.addEventListener('click', () => {
-  const n = { id: uid(), title: '', body: '', tags: [], created: nowISO(), updated: nowISO(), deleted: false };
+  const n = { id: newId(), title: '', body: '', tags: [], created: nowISO(), updated: nowISO(), deleted: false };
   notes.unshift(n);
   persist();
   showTrash = false; selectedTag = null;
@@ -499,6 +515,58 @@ el.imageInput.addEventListener('change', e => {
 el.title.addEventListener('input', () => { if (currentId) updateNote(currentId, { title: el.title.value }); });
 el.body.addEventListener('input', () => { if (currentId) updateNote(currentId, { body: el.body.value }); });
 
+/* ---------- 同期 ---------- */
+/* 同期やほかのタブの変更を画面へ反映する。変わっていない入力欄は触らず、カーソルと日本語変換を守る */
+function refreshAfterSync(){
+  renderList();
+  const n = getNote(currentId);
+  if (!n){ if (currentId){ currentId = null; renderEditor(); document.body.dataset.view = 'list'; } return; }
+  if (el.title.value !== (n.title || '')) el.title.value = n.title || '';
+  if (el.body.value !== (n.body || '')){
+    const at = el.body.selectionStart;
+    el.body.value = n.body || '';
+    if (document.activeElement === el.body) el.body.setSelectionRange(at, at);
+  }
+  renderTags(); renderPreview();
+}
+function sniffImage(b){
+  const at = (i, s) => [...s].every((c, j) => b[i + j] === c.charCodeAt(0));
+  if (b[0] === 0xff && b[1] === 0xd8) return 'image/jpeg';
+  if (at(1, 'PNG')) return 'image/png';
+  if (at(0, 'GIF8')) return 'image/gif';
+  if (at(8, 'WEBP')) return 'image/webp';
+  if (at(4, 'ftyphei') || at(4, 'ftypmif1')) return 'image/heic';
+  return 'application/octet-stream';
+}
+const syncLocal = {
+  ids: () => notes.map(n => n.id),
+  get: id => getNote(id),
+  replace(n, expected){
+    const i = notes.findIndex(x => x.id === n.id);
+    if (i < 0 || encodeNote(notes[i]) !== expected) return false;
+    if (n.id === currentId && composing) return false; /* 日本語変換中は次回に回す */
+    notes[i] = n; persist({ fromSync: true }); refreshAfterSync();
+    return true;
+  },
+  add(n){ notes.push(n); persist({ fromSync: true }); renderList(); },
+  remove(id, expected){
+    const i = notes.findIndex(x => x.id === id);
+    if (i < 0 || encodeNote(notes[i]) !== expected) return false;
+    notes.splice(i, 1); persist({ fromSync: true }); refreshAfterSync();
+    return true;
+  },
+  hasImage: async name => !!(await getImage(name)),
+  readImage: async name => { const b = await getImage(name); return b ? new Uint8Array(await b.arrayBuffer()) : null; },
+  writeImage: async (name, bytes) => { await putImage(name, new Blob([bytes], { type: sniffImage(bytes) })); renderPreview(); }
+};
+let composing = false;
+for (const f of [el.title, el.body]){
+  f.addEventListener('compositionstart', () => { composing = true; });
+  f.addEventListener('compositionend', () => { composing = false; });
+}
+window.addEventListener('storage', e => { if (e.key === KEY) reloadIfChanged(); });
+window.addEventListener('pagehide', () => { if (saveTimer) persist(); });
+
 /* ---------- init ---------- */
 load();
 const savedTheme = localStorage.getItem(TKEY)
@@ -510,4 +578,5 @@ if (window.innerWidth > 760 && notes.length){
   openNote(notes.filter(n => !n.deleted)
     .sort((a,b) => (b.updated||'').localeCompare(a.updated||''))[0]?.id);
 }
+sync = globalThis.KoikoiInitSync({ local: syncLocal, flash, reload: reloadIfChanged });
 })();

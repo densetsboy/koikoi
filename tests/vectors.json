@@ -1,0 +1,23 @@
+{
+  "passphrase": "ｶﾞ合言葉Ａ１２３４５",
+  "salt": "AAECAwQFBgcICQoLDA0ODw==",
+  "iterations": 100000,
+  "path": "posts/550E8400-E29B-41D4-A716-446655440000.md.enc",
+  "text": "---\nid: 550E8400-E29B-41D4-A716-446655440000\ntitle: 鯉: テスト\ntags: メモ,開発\ncreated: 2026-01-15T10:00:00Z\nupdated: 2026-01-15T12:30:00Z\ndeleted: false\n---\n\n\n本文 🎏\n\n---\nid: x\n",
+  "note": {
+    "id": "550E8400-E29B-41D4-A716-446655440000",
+    "title": "鯉: テスト",
+    "body": "\n本文 🎏\n\n---\nid: x\n",
+    "tags": [
+      "メモ",
+      "開発"
+    ],
+    "created": "2026-01-15T10:00:00Z",
+    "updated": "2026-01-15T12:30:00Z",
+    "deleted": false
+  },
+  "sealed": "ZGVmZ2hpamtsbW5vTr9HgdTCy90KAMoBkxE/Ydk4lhHcRwuodMQy/M5fjhGxAWu3yKhjQNWEdBDsSJ06am5Ur/NpseaklSWOWo4LPYovi55LYfhnm6os47lgi/AbIY4KOpHv0BkOpc0791pTL+U5FpASA9H5VB6bPTF6HKtTKBwzKGXEk7ROA6sCG0+VN+0UbOIw2XEDGnXi78220weJgikfYIBmQNXyUR5FhwGbku73p0Y0D/TgkkLXQvY0RlUrf/++ZeyofIHj/yLQRtia096m/b+Kf542qKG3",
+  "normalized": "ガ合言葉A12345",
+  "normalizedHex": "e382ace59088e8a880e89189413132333435",
+  "keyHex": "4375d26f78c4f2ad83b6471ec37207448548e638a946e2c0fd42bae05f249557"
+}

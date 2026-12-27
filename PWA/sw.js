@@ -1,6 +1,6 @@
-const CACHE = 'koikoi-v5';
+const CACHE = 'koikoi-v6';
 const ASSETS = [
-  './', './index.html', './styles.css', './app.js', './koi.js', './sw-register.js',
+  './', './index.html', './styles.css', './sync.js', './sync-ui.js', './app.js', './koi.js', './sw-register.js',
   './manifest.webmanifest',
   './icon-180.png', './icon-192.png', './icon-512.png'
 ];
@@ -23,6 +23,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  /* 同期の通信などアプリ以外のものはキャッシュしない */
+  if (new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
       const copy = res.clone();

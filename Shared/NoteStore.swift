@@ -17,12 +17,23 @@ enum EditorMode: String, CaseIterable {
 }
 
 final class NoteStore: ObservableObject {
-    @Published var notes: [Note] = [] { didSet { if !suppress { scheduleSave() } } }
+    @Published var notes: [Note] = [] {
+        didSet {
+            if suppress { return }
+            scheduleSave()
+            if !syncing { onUserChange?() }
+        }
+    }
     @Published var selectedID: UUID?
     @Published var query: String = ""
     @Published var mode: EditorMode = .split
     @Published var showTrash: Bool = false
     @Published var selectedTag: String? = nil
+
+    /// 同期へ知らせるためのフック。SyncManager が設定する
+    var onUserChange: (() -> Void)?
+    var onPurge: ((UUID) -> Void)?
+    private var syncing = false
 
     private var suppress = false
     private var saveWork: DispatchWorkItem?
@@ -84,6 +95,8 @@ final class NoteStore: ObservableObject {
 
     func update(id: UUID, title: String? = nil, body: String? = nil) {
         guard let i = notes.firstIndex(where: { $0.id == id }) else { return }
+        // 入力欄は中身が同じでも書き戻してくることがある。更新日時を動かすと同期で「編集」と誤認する
+        if title ?? notes[i].title == notes[i].title && body ?? notes[i].body == notes[i].body { return }
         if let t = title { notes[i].title = t }
         if let b = body { notes[i].body = b }
         notes[i].updated = Date()
@@ -97,8 +110,20 @@ final class NoteStore: ObservableObject {
 
     func purge(_ id: UUID) {
         notes.removeAll { $0.id == id }
-        try? fm.removeItem(at: postsURL.appendingPathComponent("\(id.uuidString).md"))
+        removeFile(id)
+        onPurge?(id)
         if selectedID == id { selectedID = filtered.first?.id }
+    }
+
+    func removeFile(_ id: UUID) {
+        try? fm.removeItem(at: postsURL.appendingPathComponent("\(id.uuidString).md"))
+    }
+
+    /// 同期で受け取った変更を反映する（送り返しの予約はしない）
+    func applySync(_ change: () -> Void) {
+        syncing = true
+        change()
+        syncing = false
     }
 
     func addTag(_ tag: String, to id: UUID) {

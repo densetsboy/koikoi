@@ -89,7 +89,10 @@ enum SyncCrypto {
         var app: String, format: Int, kdf: String, iterations: Int, salt: String, check: String
     }
 
-    static func normalized(_ s: String) -> String { s.precomposedStringWithCompatibilityMapping }
+    /// NFKC。Apple の互換正規化は半角カナの濁点（ｶﾞ）を合成しないまま返すので、もう一度合成する
+    static func normalized(_ s: String) -> String {
+        s.precomposedStringWithCompatibilityMapping.precomposedStringWithCanonicalMapping
+    }
 
     static func deriveKey(_ passphrase: String, salt: Data, iterations: Int) throws -> SymmetricKey {
         let pw = Array(normalized(passphrase).utf8)

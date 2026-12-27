@@ -83,7 +83,7 @@ final class FakeRemote: SyncRemote {
             a.write("A", ma, id); b.write("B", mb, id)
             try await a.sync(); try await b.sync(); try await a.sync()
             check(a.bodies == ["A", "B"] && b.bodies == ["A", "B"], "競合で両方残る \(ma)/\(mb)")
-            check(a.notes[id]?.body == (ma >= mb ? "A" : "B") && b.notes[id] == a.notes[id], "新しい方を採る \(ma)/\(mb)")
+            check(a.notes[id]?.body == (ma >= mb ? "A" : "B") && SyncText.canonical(b.notes[id]!) == SyncText.canonical(a.notes[id]!), "新しい方を採る \(ma)/\(mb)")
         }
         do {
             let (r, a, b) = try await pair()

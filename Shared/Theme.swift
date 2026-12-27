@@ -12,10 +12,20 @@ enum Theme {
     static func selected(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x2F2F2F) : Color(hex: 0xEFEFED) }
     static func code(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x232323) : Color(hex: 0xF5F5F4) }
 
-    // 背景の鯉の影。値は PWA/styles.css の --koi / --koi-alpha / --veil と揃える
-    static func koi(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0xF2EBDA) : Color(hex: 0x1E1A14) }
-    static func koiOpacity(_ s: ColorScheme) -> Double { s == .dark ? 0.09 : 0.1 }
-    static func veil(_ s: ColorScheme) -> Color { (s == .dark ? Color(hex: 0x303030) : Color(hex: 0xECECE8)).opacity(0.3) }
+    // 背景の鯉。値は PWA/styles.css の --koi-alpha / --grid / --veil と PWA/koi.js の COLORS に揃える
+    static func koiOpacity(_ s: ColorScheme) -> Double { s == .dark ? 0.6 : 0.7 }
+    static func grid(_ s: ColorScheme) -> Color { s == .dark ? Color(hex: 0x202020) : Color(hex: 0xF3F3F3) }
+    static func veil(_ s: ColorScheme) -> Color { sidebar(s).opacity(0.72) }
+    static func koi(_ tone: KoikoiTone, _ s: ColorScheme) -> Color {
+        switch tone {
+        case .red: return s == .dark ? Color(hex: 0xA8574F) : Color(hex: 0xDE978F)
+        case .ink: return s == .dark ? Color(hex: 0x6F6D6B) : Color(hex: 0x828181)
+        case .pale: return s == .dark ? Color(hex: 0x8B857A) : Color(hex: 0xD9D4CC)
+        case .gold: return s == .dark ? Color(hex: 0x8F7A45) : Color(hex: 0xE2CC97)
+        case .shine: return s == .dark ? Color(hex: 0xA8925A) : Color(hex: 0xEEDBA6)
+        case .fin: return s == .dark ? Color(hex: 0x5C5A58) : Color(hex: 0xC4C2C0)
+        }
+    }
 }
 
 extension Color {

@@ -1,28 +1,30 @@
 :root{
   --bg:#ffffff; --panel:#fafaf9; --text:#1a1a1a; --sub:#8c8c8c;
   --border:#ececec; --hover:#f2f2f0; --sel:#efefed; --accent:#2f6feb; --code:#f5f5f4;
-  --koi:#1e1a14; --koi-alpha:.1; --veil:rgba(236,236,232,.3);
+  --koi-alpha:.7; --grid:#f3f3f3; --veil:rgba(250,250,249,.72);
 }
 html[data-theme="dark"]{
   --bg:#191919; --panel:#1f1f1f; --text:#e8e8e8; --sub:#8a8a8a;
   --border:#2c2c2c; --hover:#262626; --sel:#2f2f2f; --accent:#6f9dff; --code:#232323;
-  --koi:#f2ebda; --koi-alpha:.09; --veil:rgba(48,48,48,.3);
+  --koi-alpha:.6; --grid:#202020; --veil:rgba(31,31,31,.72);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0}
 body{
   font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;
-  background:var(--bg);color:var(--text);overflow:hidden;
+  background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/22px 22px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/22px 22px,var(--bg);
+  color:var(--text);overflow:hidden;
   font-size:15px;-webkit-font-smoothing:antialiased;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 #pond{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
-  color:var(--koi);opacity:var(--koi-alpha)}
+  opacity:var(--koi-alpha)}
 #app{display:flex;height:100vh;height:100dvh}
 .spacer{flex:1}
 
 #sidebar{width:280px;flex:none;display:flex;flex-direction:column;
-  background:var(--veil);border-right:1px solid var(--border)}
+  background:var(--veil);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-right:1px solid var(--border)}
 .sb-head{display:flex;align-items:center;justify-content:space-between;padding:16px 16px 12px}
 .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
 .brand i{width:8px;height:8px;border-radius:50%;background:var(--text);display:block}
@@ -111,6 +113,7 @@ body[data-mode="preview"] .preview{display:block}
   #app{display:block;position:relative}
   #sidebar,#editor{position:absolute;inset:0}
   #sidebar{width:100%;border-right:none;z-index:1;background:none;
+    -webkit-backdrop-filter:none;backdrop-filter:none;
     transition:transform .26s cubic-bezier(.32,.72,0,1);will-change:transform}
   body[data-view="editor"] #sidebar{transform:translateX(-100%)}
   #editor{z-index:2;transform:translateX(100%);

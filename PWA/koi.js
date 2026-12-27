@@ -1,24 +1,36 @@
-// 背景を泳ぐ鯉の影。位置は時刻だけで決まる（状態なし）。
+// 背景を泳ぐ、文字でできた錦鯉。位置は時刻だけで決まる（状態なし）。
 // Shared/KoikoiPond.swift と同じ計算。片方を変えたらもう片方も合わせる。
 (() => {
-  const SCALE = 0.5;        // 低解像度で描いて拡大し、輪郭を水面越しのようにぼかす
-  const FRAME = 1000 / 24;
-  const SEG = 22;
+  const FRAME = 1000 / 15;
+  const CELL = 8;           // 文字の升目（px）
+  const FONT = '700 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  const SEG = 20;           // 頭から尾の付け根までの節の数
+  const TAIL = 7;           // 尾びれの節の数
 
-  // 中心x, 中心y, 半径x, 半径y（画面比）, 初期位相, 1周の秒数（負は逆回り）, 大きさ
+  // 文字の濃さ。胴の芯から縁、ひれの先へ向かって軽くなる
+  const HEAVY = '@#8&0%WGQBM$';
+  const MEDIUM = 'zxseao*+';
+  const LIGHT = "~-;:,.'`";
+
+  // 中心x, 中心y, 半径x, 半径y（画面比）, 初期位相, 1周の秒数（負は逆回り）, 大きさ, 品種
   const FISH = [
-    [0.52, 0.46, 0.36, 0.34, 0.6, 118, 1.00],
-    [0.40, 0.60, 0.40, 0.30, 3.9, -134, 0.86],
-    [0.66, 0.40, 0.30, 0.42, 2.3, 126, 0.74],
-    [0.30, 0.34, 0.34, 0.30, 5.2, -112, 0.92],
-    [0.74, 0.70, 0.32, 0.32, 1.2, -140, 1.08],
-    [0.50, 0.80, 0.46, 0.26, 4.6, 150, 0.70],
-    [0.84, 0.28, 0.28, 0.34, 0.1, 122, 0.82],
+    [0.52, 0.50, 0.36, 0.36, 0.6, 118, 1.00, 'sanke'],
+    [0.40, 0.56, 0.42, 0.34, 3.4, -134, 0.90, 'ogon'],
+    [0.62, 0.44, 0.34, 0.42, 2.3, 126, 0.80, 'kohaku'],
+    [0.34, 0.38, 0.36, 0.32, 5.4, -112, 0.94, 'kohaku'],
+    [0.72, 0.66, 0.34, 0.32, 1.2, -140, 1.06, 'ogon'],
+    [0.50, 0.72, 0.46, 0.30, 4.6, 150, 0.84, 'sanke'],
   ];
 
+  // [緋, 墨, 白地, 金, 金の明部, ひれ]
+  const COLORS = {
+    light: { red: '#de978f', ink: '#828181', pale: '#d9d4cc', gold: '#e2cc97', shine: '#eedba6', fin: '#c4c2c0' },
+    dark: { red: '#a8574f', ink: '#6f6d6b', pale: '#8b857a', gold: '#8f7a45', shine: '#a8925a', fin: '#5c5a58' },
+  };
+
   // 頭(0)から尾の付け根(1)までの半幅。体長比
-  const WIDTH = [[0, 0.028], [0.05, 0.062], [0.14, 0.09], [0.3, 0.104], [0.5, 0.09],
-    [0.72, 0.056], [0.9, 0.028], [1, 0.022]];
+  const WIDTH = [[0, 0.05], [0.06, 0.09], [0.16, 0.12], [0.32, 0.135], [0.5, 0.12],
+    [0.72, 0.078], [0.9, 0.045], [1, 0.036]];
   const halfWidth = u => {
     for (let i = 1; i < WIDTH.length; i++) {
       const [a, x] = WIDTH[i - 1], [b, y] = WIDTH[i];
@@ -35,66 +47,98 @@
     ];
   }
 
-  // 頭から尾へ、泳いできた道筋に沿って背骨を伸ばす
+  // 頭から尾へ、泳いできた道筋に沿って背骨を伸ばす。各点は [x, y, 後ろ向きx, 後ろ向きy]
   function spine(f, t, w, h, len) {
     const step = len / SEG;
-    const vel = s => {
-      const a = position(f, s - 0.05, w, h), b = position(f, s + 0.05, w, h);
-      return [(b[0] - a[0]) / 0.1, (b[1] - a[1]) / 0.1];
-    };
     let [x, y] = position(f, t, w, h);
-    const pts = [];
     let s = t;
-    for (let j = 0; j <= SEG + 6; j++) {
-      const [vx, vy] = vel(s), v = Math.max(Math.hypot(vx, vy), 1);
+    const pts = [];
+    for (let j = 0; j <= SEG + TAIL; j++) {
+      const a = position(f, s - 0.05, w, h), b = position(f, s + 0.05, w, h);
+      const vx = (b[0] - a[0]) / 0.1, vy = (b[1] - a[1]) / 0.1;
+      const v = Math.max(Math.hypot(vx, vy), 1);
       const dx = vx / v, dy = vy / v;
       const u = j / SEG;
-      const wave = len * 0.075 * Math.pow(u, 1.6) * Math.sin(t * 2.6 + f[4] * 3 - u * 3.4);
+      const wave = len * 0.07 * Math.pow(u, 1.6) * Math.sin(t * 2.6 + f[4] * 3 - u * 3.4);
       pts.push([x - dy * wave, y + dx * wave]);
       x -= dx * step; y -= dy * step;
       s -= step / v;
     }
-    return pts;
-  }
-
-  function smooth(ctx, pts) {
-    const n = pts.length;
-    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const m0 = mid(pts[n - 1], pts[0]);
-    ctx.moveTo(m0[0], m0[1]);
-    for (let i = 0; i < n; i++) {
-      const m = mid(pts[i], pts[(i + 1) % n]);
-      ctx.quadraticCurveTo(pts[i][0], pts[i][1], m[0], m[1]);
-    }
-    ctx.closePath();
-  }
-
-  function drawFish(ctx, f, t, w, h, len) {
-    const sp = spine(f, t, w, h, len);
-    // 背骨のj番目から、横にside・後ろにback（体長比）ずらした点
-    const at = (j, side, back = 0) => {
-      const a = sp[Math.max(0, j - 1)], b = sp[Math.min(sp.length - 1, j + 1)];
+    return pts.map((p, j) => {
+      const a = pts[Math.max(0, j - 1)], b = pts[Math.min(pts.length - 1, j + 1)];
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-      const bx = (b[0] - a[0]) / l, by = (b[1] - a[1]) / l;
-      return [sp[j][0] + (bx * back - by * side) * len, sp[j][1] + (by * back + bx * side) * len];
-    };
-    const shape = pts => { ctx.beginPath(); smooth(ctx, pts); ctx.fill(); };
+      return [p[0], p[1], (b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    });
+  }
 
-    const left = [], right = [];
-    for (let j = 0; j <= SEG; j++) {
-      const hw = halfWidth(j / SEG);
-      left.push(at(j, hw)); right.push(at(j, -hw));
+  // 体の上の場所（u: 前後, v: 左右。体長比）から濃さ 0〜1 を返す。体の外は 0
+  function density(u, v, flap) {
+    const side = Math.abs(v);
+    if (u <= 1) {
+      const edge = side / halfWidth(Math.max(u, 0));
+      if (edge < 1) return 1 - 0.45 * edge * edge * edge;
+      // 胸びれと腹びれ。後ろへ流れる
+      const pectoral = (side - 0.1) / (0.17 + flap);
+      if (pectoral > 0 && pectoral < 1 && Math.abs(u - 0.26 - 0.16 * pectoral) < 0.075) return 0.42 - 0.26 * pectoral;
+      const pelvic = (side - 0.07) / 0.1;
+      if (pelvic > 0 && pelvic < 1 && Math.abs(u - 0.6 - 0.1 * pelvic) < 0.045) return 0.36 - 0.2 * pelvic;
+      return 0;
     }
-    shape(left.concat(right.reverse()));
+    // 尾びれ。先が二つに割れ、薄く消える
+    const k = (u - 1) / (TAIL / SEG);
+    if (k > 1 || side > 0.045 + 0.15 * k || side < 0.13 * (k - 0.45)) return 0;
+    return 0.56 - 0.46 * k;
+  }
 
+  // 模様は体に貼りついて動く
+  function color(kind, u, v, d, seed) {
+    if (kind === 'ogon') return Math.sin(u * 17 + v * 30 + seed) > 0.45 || d < 0.5 ? 'shine' : 'gold';
+    if (d < 0.5) return 'fin';
+    const red = Math.sin(u * 11 + seed * 2) + 0.7 * Math.sin(u * 6 - v * 21 + seed);
+    const ink = Math.sin(u * 19 + v * 25 + seed * 3) + 0.6 * Math.sin(v * 34 - u * 9 + seed);
+    if (kind === 'sanke' && ink > 0.85) return 'ink';
+    return red > -0.1 ? 'red' : 'pale';
+  }
+
+  // 升目ごとに決まった乱数。鯉が動いても文字がちらつかない
+  const noise = (cx, cy) => {
+    const n = Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663);
+    return ((n ^ (n >>> 13)) >>> 0) % 997;
+  };
+
+  // taken: すでに文字を置いた升目。鯉が重なっても文字が二重にならない
+  function drawFish(ctx, f, t, w, h, len, palette, taken) {
+    const sp = spine(f, t, w, h, len);
     const flap = 0.02 * Math.sin(t * 1.7 + f[4]);
-    for (const s of [1, -1]) {
-      shape([at(5, 0.05 * s), at(5, 0.17 * s, 0.01), at(5, (0.25 + flap) * s, 0.08),
-        at(5, (0.23 + flap) * s, 0.15), at(5, 0.15 * s, 0.12), at(7, 0.06 * s)]);
-      shape([at(12, 0.04 * s), at(12, 0.12 * s, 0.03), at(12, 0.15 * s, 0.1),
-        at(12, 0.1 * s, 0.1), at(14, 0.03 * s)]);
-      shape([at(SEG - 2, -0.02 * s), at(SEG - 1, 0.03 * s), at(SEG + 2, 0.09 * s), at(SEG + 5, 0.15 * s),
-        at(SEG + 6, 0.13 * s, 0.03), at(SEG + 5, 0.06 * s), at(SEG + 3, 0)]);
+    const reach = len * 0.3, step = len / SEG;
+    const xs = sp.map(p => p[0]), ys = sp.map(p => p[1]);
+    const x0 = Math.max(0, Math.floor((Math.min(...xs) - reach) / CELL));
+    const x1 = Math.min(Math.ceil(w / CELL), Math.ceil((Math.max(...xs) + reach) / CELL));
+    const y0 = Math.max(0, Math.floor((Math.min(...ys) - reach) / CELL));
+    const y1 = Math.min(Math.ceil(h / CELL), Math.ceil((Math.max(...ys) + reach) / CELL));
+    for (let cy = y0; cy < y1; cy++) {
+      for (let cx = x0; cx < x1; cx++) {
+        const cell = cy * 4096 + cx;
+        if (taken.has(cell)) continue;
+        const px = (cx + 0.5) * CELL, py = (cy + 0.5) * CELL;
+        let best = Infinity, at = 0;
+        for (let j = 0; j < sp.length; j++) {
+          const dx = px - sp[j][0], dy = py - sp[j][1], q = dx * dx + dy * dy;
+          if (q < best) { best = q; at = j; }
+        }
+        if (best > reach * reach) continue;
+        const [sx, sy, bx, by] = sp[at];
+        const along = (px - sx) * bx + (py - sy) * by;
+        if (at === 0 && along < -step) continue;
+        const u = at / SEG + along / len;
+        const v = ((py - sy) * bx - (px - sx) * by) / len;
+        const d = density(u, v, flap);
+        if (d <= 0) continue;
+        taken.add(cell);
+        const set = d > 0.62 ? HEAVY : d > 0.32 ? MEDIUM : LIGHT;
+        ctx.fillStyle = palette[color(f[7], u, v, d, f[4])];
+        ctx.fillText(set[noise(cx, cy) % set.length], px, py);
+      }
     }
   }
 
@@ -106,20 +150,25 @@
   if (!ctx) return;
 
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  let w = 0, h = 0, last = 0, raf = 0;
+  let w = 0, h = 0, scale = 1, last = 0, raf = 0;
 
   function draw() {
     const t = performance.now() / 1000;
-    const base = Math.min(Math.max(Math.min(w, h) * 0.24, 105), 190);
-    const count = Math.min(Math.max(Math.round(w * h / 150000), 3), FISH.length);
-    ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+    const base = Math.min(Math.max(Math.min(w, h) * 0.34, 170), 250);
+    const count = Math.min(Math.max(Math.round(w * h / 170000), 3), FISH.length);
+    const palette = COLORS[document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'];
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.fillStyle = getComputedStyle(canvas).color;
-    for (const f of FISH.slice(0, count)) drawFish(ctx, f, t, w, h, base * f[6]);
+    ctx.font = FONT;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const taken = new Set();
+    for (const f of FISH.slice(0, count)) drawFish(ctx, f, t, w, h, base * f[6], palette, taken);
   }
   function resize() {
     w = innerWidth; h = innerHeight;
-    canvas.width = Math.ceil(w * SCALE); canvas.height = Math.ceil(h * SCALE);
+    scale = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.ceil(w * scale); canvas.height = Math.ceil(h * scale);
     draw();
   }
   function tick(now) {

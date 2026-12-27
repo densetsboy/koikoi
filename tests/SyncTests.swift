@@ -63,7 +63,10 @@ final class FakeRemote: SyncRemote {
         return (r, Device(r, v.key), Device(r, v.key))
     }
 
+    static func hex<S: Sequence>(_ b: S) -> String where S.Element == UInt8 { b.map { String(format: "%02x", $0) }.joined() }
+
     static func main() async throws {
+        setvbuf(stdout, nil, _IONBF, 0) // 途中で落ちても、そこまでの結果を残す
         do {
             let (r, a, b) = try await pair()
             let id = a.write("一\n\n---\n二: 三\n", 1)
@@ -137,6 +140,10 @@ final class FakeRemote: SyncRemote {
         do {
             let v = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))) as! [String: Any]
             let s = { (k: String) in v[k] as! String }
+            let norm = hex(SyncCrypto.normalized(s("passphrase")).utf8)
+            check(norm == s("normalizedHex"), "合言葉の正規化が Web 版と同じ (\(norm))")
+            let raw = try SyncCrypto.deriveKey(s("normalized"), salt: Data(base64Encoded: s("salt"))!, iterations: v["iterations"] as! Int)
+            check(raw.withUnsafeBytes { hex($0) } == s("keyHex"), "合言葉から作る鍵が Web 版と同じ")
             let key = try SyncCrypto.deriveKey(s("passphrase"), salt: Data(base64Encoded: s("salt"))!, iterations: v["iterations"] as! Int)
             let sealed = Data(base64Encoded: s("sealed"))!
             let text = String(decoding: try SyncCrypto.open(key, s("path"), sealed), as: UTF8.self)

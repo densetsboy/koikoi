@@ -6,4 +6,7 @@ Payload/
 koikoi-handoff/
 PWA/icon-*.png
 PWA/altstore-source.json
+# 書き出したメモ（公開リポジトリに入れない）
+koikoi-[0-9]*.json
+koikoi-export*.json
 .DS_Store

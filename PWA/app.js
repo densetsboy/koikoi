@@ -31,7 +31,14 @@ let toastTimer = null;
 let lastRaw = null;   /* このタブが最後に読み書きした保存内容 */
 let sync = null;
 
-const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const isWebLink = u => /^(https?:|mailto:)/i.test(u);
+/* 外部サーバーの画像は読み込まない（開いただけで相手に通信が届くため） */
+const isLocalImage = u => {
+  try { const x = new URL(u, location.href); return x.origin === location.origin || x.protocol === 'data:'; }
+  catch(e){ return false; }
+};
 const { newId, normalizeId, encodeNote } = globalThis.KoikoiSync;
 const nowISO = () => new Date().toISOString();
 const getNote = id => notes.find(n => n.id === id) || null;
@@ -250,7 +257,8 @@ function inline(s){
   t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
   t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   t = t.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
-  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (all, label, href) =>
+    isWebLink(href) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` : label);
   return t;
 }
 
@@ -274,7 +282,9 @@ function renderMarkdown(src){
     if (im){
       const alt = im[1], src2 = im[2];
       if (src2.startsWith('img_')) out.push(`<img alt="${esc(alt)}" data-img-id="${esc(src2)}">`);
-      else out.push(`<img alt="${esc(alt)}" src="${esc(src2)}">`);
+      else if (isLocalImage(src2)) out.push(`<img alt="${esc(alt)}" src="${esc(src2)}">`);
+      else if (isWebLink(src2)) out.push(`<p><a href="${esc(src2)}" target="_blank" rel="noopener noreferrer">画像: ${esc(alt || src2)}</a></p>`);
+      else out.push(`<p>${esc(alt)}</p>`);
       i++; continue;
     }
 

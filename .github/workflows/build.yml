@@ -29,8 +29,8 @@ jobs:
       - name: Build Mac
         run: |
           xcodebuild -project koikoi.xcodeproj \
-            -scheme KoikoiMac -configuration Release -derivedDataPath build \
-            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO ENABLE_HARDENED_RUNTIME=NO \
+            -scheme KoikoiMac -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build \
+            CODE_SIGN_IDENTITY="-" CODE_SIGNING_REQUIRED=NO ENABLE_HARDENED_RUNTIME=NO ONLY_ACTIVE_ARCH=NO \
             build
       - name: Zip
         run: |

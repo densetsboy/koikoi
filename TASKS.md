@@ -4,7 +4,7 @@
 
 ## P0 — とにかく動かす
 
-- [~] **T01** GitHub リポジトリ作成 → push → Actions を緑にする
+- [x] **T01** GitHub リポジトリ作成 → push → Actions を緑にする（2026-12-27、https://github.com/densetsboy/koikoi）
   - 完了条件: `Build & Release` の全ジョブが success
 - [ ] **T02** Mac アプリをローカルビルドして起動
   - 完了条件: ウィンドウが出て、ノート作成→入力→再起動で残っている

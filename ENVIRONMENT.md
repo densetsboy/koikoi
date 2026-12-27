@@ -5,7 +5,7 @@
 | 役割 | 実体 | 認証 | 覚えること |
 |---|---|---|---|
 | 開発環境（ブラウザIDE） | GitHub Codespaces | GitHubセッション継承 | なし |
-| ビルド実行 | GitHub Actions (macos-15) | `GITHUB_TOKEN` 自動発行 | なし |
+| ビルド実行 | GitHub Actions (macos-15-intel) | `GITHUB_TOKEN` 自動発行 | なし |
 | 公開 | GitHub Pages / Releases | 同上 | なし |
 | 端末インストール | AltStore（端末側署名） | なし | なし |
 
@@ -28,8 +28,8 @@
 
 | ジョブ | ランナー | やること |
 |---|---|---|
-| `mac` | macos-15 | XcodeGen → xcodebuild → zip → artifact |
-| `ios` | macos-15 | XcodeGen → xcodebuild → Payload → ipa → artifact |
+| `mac` | macos-15-intel | XcodeGen → xcodebuild → zip → artifact |
+| `ios` | macos-15-intel | XcodeGen → xcodebuild → Payload → ipa → artifact |
 | `release` | ubuntu | アイコン生成 → AltStoreソース生成 → Pages artifact → Release作成 |
 | `pages` | ubuntu | Pages デプロイ |
 

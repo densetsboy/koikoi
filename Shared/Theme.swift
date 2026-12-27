@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// 背景の鯉の色分け
+enum KoikoiTone {
+    case red, ink, pale, gold, shine, fin
+}
+
 enum Theme {
     static let accent = Color(hex: 0x2F6FEB)
 

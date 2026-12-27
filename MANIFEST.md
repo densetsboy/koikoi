@@ -35,6 +35,7 @@
 | `PWA/styles.css` | 200 | スタイル・ダークモード | 高 |
 | `PWA/app.js` | 450 | PWA全ロジック | 高 |
 | `PWA/sw.js` | 35 | Service Worker | 低 |
+| `PWA/sw-register.js` | 3 | Service Worker の登録 | 低 |
 | `PWA/manifest.webmanifest` | 20 | PWAメタ | 低 |
 | `PWA/icons.html` | 35 | アイコン生成（手動用） | 低 |
 

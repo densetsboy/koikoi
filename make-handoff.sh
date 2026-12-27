@@ -21,7 +21,7 @@ cp .github/workflows/build.yml     "$OUT/src/.github/workflows/"
 cp Shared/*.swift           "$OUT/src/Shared/"
 cp Mac/*.swift Mac/*.entitlements  "$OUT/src/Mac/"
 cp iOS/*.swift              "$OUT/src/iOS/"
-cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js \
+cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js \
    PWA/manifest.webmanifest PWA/icons.html "$OUT/src/PWA/"
 
 # アーカイブ

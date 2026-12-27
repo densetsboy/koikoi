@@ -1,0 +1,18 @@
+{
+  "name": "koikoi",
+  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "features": {
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "postStartCommand": "pkill -f 'http.server 8080' || true; nohup python3 -m http.server 8080 -d PWA >/tmp/preview.log 2>&1 &",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "koikoi preview", "onAutoForward": "openBrowser" }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["swiftlang.swift-vscode"],
+      "settings": { "editor.formatOnSave": true, "files.trimTrailingWhitespace": true }
+    }
+  }
+}

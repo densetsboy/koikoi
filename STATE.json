@@ -1,0 +1,34 @@
+{
+  "app": "koikoi",
+  "version": "1.0.0-dev",
+  "previous_name": "BlackNote",
+  "status": {
+    "code": "complete",
+    "verified": false,
+    "deployed": false
+  },
+  "clients": {
+    "mac": { "framework": "SwiftUI", "min_os": "13.0", "signed": "ad-hoc" },
+    "ios_native": { "framework": "SwiftUI", "min_os": "16.0", "signed": "unsigned-ipa" },
+    "pwa": { "stack": "vanilla", "offline": "service-worker", "storage": ["localStorage", "IndexedDB"] }
+  },
+  "data_model": {
+    "format": "markdown+frontmatter",
+    "fields": ["id", "title", "tags", "created", "updated", "deleted"],
+    "sync": "manual-json"
+  },
+  "constraints": [
+    "no-server",
+    "no-external-api",
+    "offline-first",
+    "markdown-source-of-truth",
+    "no-app-store"
+  ],
+  "urls": {
+    "pwa": "https://<user>.github.io/koikoi/",
+    "mac": "https://github.com/<user>/koikoi/releases/latest/download/koikoi-mac.zip",
+    "ios": "https://github.com/<user>/koikoi/releases/latest/download/koikoi.ipa",
+    "altstore": "https://<user>.github.io/koikoi/altstore-source.json"
+  },
+  "priority": ["T01", "T02", "T03", "T04", "T05"]
+}

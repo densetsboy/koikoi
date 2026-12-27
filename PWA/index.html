@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="koikoi">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+<title>koikoi</title>
+</head>
+<body data-view="list" data-mode="edit">
+<div id="app">
+
+  <aside id="sidebar">
+    <div class="sb-head">
+      <span class="brand"><i></i>koikoi</span>
+      <button id="newBtn" class="icon-btn" aria-label="新規">＋</button>
+    </div>
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="検索" autocomplete="off">
+    </div>
+    <div id="tagList" class="tag-list"></div>
+    <div id="list" class="list"></div>
+    <div class="sb-foot">
+      <button id="trashBtn" class="icon-btn" aria-label="ゴミ箱">🗑</button>
+      <span id="count" class="count">0</span>
+      <span class="spacer"></span>
+      <button id="themeBtn" class="icon-btn" aria-label="テーマ">🌙</button>
+    </div>
+  </aside>
+
+  <main id="editor">
+    <div class="ed-head">
+      <button id="backBtn" class="icon-btn" aria-label="戻る">‹</button>
+      <button id="modeBtn" class="text-btn">プレビュー</button>
+      <span class="spacer"></span>
+      <button id="menuBtn" class="icon-btn" aria-label="メニュー">⋯</button>
+    </div>
+
+    <div id="pane" class="pane">
+      <input id="title" class="title" placeholder="無題のノート" autocomplete="off">
+      <div id="tagbar" class="tagbar"></div>
+      <textarea id="body" class="body" placeholder="ここに書く…" spellcheck="false"></textarea>
+      <div id="preview" class="preview md"></div>
+    </div>
+
+    <div id="menu" class="menu" hidden>
+      <button data-act="copyTitle">タイトルをコピー</button>
+      <button data-act="copyBody">本文をコピー</button>
+      <button data-act="copyX">X用にコピー</button>
+      <button data-act="copyThread">スレッド用にコピー</button>
+      <button data-act="share">共有…</button>
+      <hr>
+      <button data-act="image">画像を挿入</button>
+      <hr>
+      <button data-act="export">すべて書き出す（JSON）</button>
+      <button data-act="import">読み込む（JSON）</button>
+      <hr>
+      <button data-act="delete" class="danger">ゴミ箱へ</button>
+    </div>
+
+    <div id="toast" class="toast" hidden></div>
+    <input id="fileInput" type="file" accept="application/json,.json" hidden>
+    <input id="imageInput" type="file" accept="image/*" hidden>
+  </main>
+
+</div>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+</script>
+</body>
+</html>

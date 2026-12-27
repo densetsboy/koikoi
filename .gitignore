@@ -1,0 +1,9 @@
+koikoi.xcodeproj/
+build/
+Payload/
+*.ipa
+*.zip
+koikoi-handoff/
+PWA/icon-*.png
+PWA/altstore-source.json
+.DS_Store

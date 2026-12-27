@@ -1,0 +1,509 @@
+(() => {
+'use strict';
+
+const KEY = 'koikoi.notes.v1';
+const TKEY = 'koikoi.theme';
+const MKEY = 'koikoi.mode';
+
+/* 旧 BlackNote からのデータ移行 */
+const OLD_KEY = 'blacknote.notes.v1';
+if (!localStorage.getItem(KEY) && localStorage.getItem(OLD_KEY)) {
+  localStorage.setItem(KEY, localStorage.getItem(OLD_KEY));
+}
+
+const $ = s => document.querySelector(s);
+const el = {
+  list: $('#list'), search: $('#search'), count: $('#count'),
+  title: $('#title'), body: $('#body'), preview: $('#preview'),
+  modeBtn: $('#modeBtn'), themeBtn: $('#themeBtn'), backBtn: $('#backBtn'),
+  newBtn: $('#newBtn'), menuBtn: $('#menuBtn'), menu: $('#menu'),
+  trashBtn: $('#trashBtn'), toast: $('#toast'), fileInput: $('#fileInput'),
+  imageInput: $('#imageInput'), tagbar: $('#tagbar'), tagList: $('#tagList')
+};
+
+let notes = [];
+let currentId = null;
+let showTrash = false;
+let selectedTag = null;
+let mode = localStorage.getItem(MKEY) || 'edit';
+let saveTimer = null;
+let toastTimer = null;
+
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const uid = () => 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,8);
+const nowISO = () => new Date().toISOString();
+const getNote = id => notes.find(n => n.id === id) || null;
+
+function flash(msg){
+  el.toast.textContent = msg;
+  el.toast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.toast.hidden = true; }, 1600);
+}
+
+/* ---------- IndexedDB（画像） ---------- */
+const DB_NAME = 'koikoi-images';
+const DB_STORE = 'images';
+let dbPromise = null;
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+  return dbPromise;
+}
+async function putImage(id, blob){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(DB_STORE, 'readwrite');
+    tx.objectStore(DB_STORE).put(blob, id);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+async function getImage(id){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const req = tx.objectStore(DB_STORE).get(id);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+async function getAllImages(){
+  const db = await openDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(DB_STORE, 'readonly');
+    const s = tx.objectStore(DB_STORE);
+    const keysReq = s.getAllKeys();
+    const valsReq = s.getAll();
+    tx.oncomplete = () => res({ keys: keysReq.result, vals: valsReq.result });
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* ---------- storage ---------- */
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    notes = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(notes)) notes = [];
+  } catch(e){ notes = []; }
+}
+function persist(){
+  try { localStorage.setItem(KEY, JSON.stringify(notes)); }
+  catch(e){ flash('保存に失敗しました'); }
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { persist(); renderList(); }, 350);
+}
+function updateNote(id, patch){
+  const n = getNote(id); if (!n) return;
+  Object.assign(n, patch, { updated: nowISO() });
+  scheduleSave();
+}
+
+/* ---------- title ---------- */
+function displayTitle(n){
+  const t = (n.title || '').trim();
+  if (t) return t;
+  const first = (n.body || '').split('\n').find(l => l.trim());
+  if (!first) return '無題のノート';
+  return first.replace(/^#+\s*/, '').slice(0, 40);
+}
+
+/* ---------- list ---------- */
+function renderList(){
+  const q = (el.search.value || '').trim().toLowerCase();
+  const items = notes
+    .filter(n => !!n.deleted === showTrash)
+    .filter(n => !selectedTag || (n.tags || []).includes(selectedTag))
+    .filter(n => !q || ((n.title||'') + ' ' + (n.body||'')).toLowerCase().includes(q))
+    .sort((a,b) => (b.updated||'').localeCompare(a.updated||''));
+
+  el.list.innerHTML = '';
+  if (!items.length){
+    el.list.innerHTML = `<div class="empty">${showTrash ? 'ゴミ箱は空です' : 'ノートがありません'}</div>`;
+  }
+  for (const n of items){
+    const d = document.createElement('div');
+    d.className = 'note-row' + (n.id === currentId ? ' active' : '');
+    const ex = (n.body || '').replace(/\n/g, ' ').slice(0, 60);
+    d.innerHTML = `<div class="nt">${esc(displayTitle(n))}</div><div class="ne">${esc(ex) || '&nbsp;'}</div>`;
+    d.addEventListener('click', () => openNote(n.id));
+    el.list.appendChild(d);
+  }
+  el.count.textContent = notes.filter(n => !n.deleted).length;
+  el.trashBtn.classList.toggle('on', showTrash);
+  renderTagList();
+}
+
+function renderTagList(){
+  const tags = [...new Set(notes.filter(n => !n.deleted).flatMap(n => n.tags || []))].sort();
+  el.tagList.innerHTML = '';
+  if (!tags.length) return;
+  const all = document.createElement('button');
+  all.className = 'tag-filter' + (selectedTag === null ? ' active' : '');
+  all.textContent = 'すべて';
+  all.onclick = () => { selectedTag = null; renderList(); };
+  el.tagList.appendChild(all);
+  for (const t of tags){
+    const b = document.createElement('button');
+    b.className = 'tag-filter' + (selectedTag === t ? ' active' : '');
+    b.textContent = '#' + t;
+    b.onclick = () => { selectedTag = selectedTag === t ? null : t; renderList(); };
+    el.tagList.appendChild(b);
+  }
+}
+
+/* ---------- editor ---------- */
+function openNote(id){
+  currentId = id;
+  renderList();
+  renderEditor();
+  document.body.dataset.view = 'editor';
+}
+
+function renderEditor(){
+  const n = getNote(currentId);
+  if (!n){
+    el.title.value = ''; el.body.value = ''; el.preview.innerHTML = '';
+    el.tagbar.innerHTML = ''; return;
+  }
+  el.title.value = n.title || '';
+  el.body.value = n.body || '';
+  renderTags();
+  renderPreview();
+}
+
+function renderTags(){
+  const n = getNote(currentId);
+  el.tagbar.innerHTML = '';
+  if (!n) return;
+  for (const t of (n.tags || [])){
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip';
+    chip.innerHTML = `<span>${esc(t)}</span><button>×</button>`;
+    chip.querySelector('button').onclick = () => {
+      n.tags = n.tags.filter(x => x !== t);
+      n.updated = nowISO();
+      persist(); renderTags(); renderList();
+    };
+    el.tagbar.appendChild(chip);
+  }
+  const add = document.createElement('button');
+  add.className = 'tag-add';
+  add.textContent = '＋タグ';
+  add.onclick = () => {
+    const t = prompt('タグ名');
+    if (t && t.trim()){
+      n.tags = n.tags || [];
+      if (!n.tags.includes(t.trim())) n.tags.push(t.trim());
+      n.updated = nowISO();
+      persist(); renderTags(); renderList();
+    }
+  };
+  el.tagbar.appendChild(add);
+}
+
+function renderPreview(){
+  const n = getNote(currentId);
+  el.preview.innerHTML = renderMarkdown(n ? n.body : '');
+  el.preview.querySelectorAll('img[data-img-id]').forEach(async img => {
+    const id = img.dataset.imgId;
+    const blob = await getImage(id);
+    if (blob) img.src = URL.createObjectURL(blob);
+  });
+}
+
+function applyMode(){
+  document.body.dataset.mode = mode;
+  el.modeBtn.textContent = mode === 'edit' ? 'プレビュー' : '編集';
+  localStorage.setItem(MKEY, mode);
+}
+
+/* ---------- markdown ---------- */
+function inline(s){
+  let t = esc(s);
+  t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+  t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  t = t.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
+  t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  return t;
+}
+
+function renderMarkdown(src){
+  const lines = String(src).replace(/\r\n/g,'\n').split('\n');
+  const out = [];
+  let i = 0;
+  while (i < lines.length){
+    const raw = lines[i];
+    if (raw.startsWith('```')){
+      const code = []; i++;
+      while (i < lines.length && !lines[i].startsWith('```')){ code.push(lines[i]); i++; }
+      i++;
+      out.push('<pre><code>' + esc(code.join('\n')) + '</code></pre>');
+      continue;
+    }
+    const t = raw.trim();
+    if (!t){ i++; continue; }
+
+    const im = t.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (im){
+      const alt = im[1], src2 = im[2];
+      if (src2.startsWith('img_')) out.push(`<img alt="${esc(alt)}" data-img-id="${esc(src2)}">`);
+      else out.push(`<img alt="${esc(alt)}" src="${esc(src2)}">`);
+      i++; continue;
+    }
+
+    if (t.startsWith('### ')){ out.push('<h3>'+inline(t.slice(4))+'</h3>'); i++; continue; }
+    if (t.startsWith('## ')) { out.push('<h2>'+inline(t.slice(3))+'</h2>'); i++; continue; }
+    if (t.startsWith('# '))  { out.push('<h1>'+inline(t.slice(2))+'</h1>'); i++; continue; }
+    if (t === '---' || t === '***'){ out.push('<hr>'); i++; continue; }
+    if (t.startsWith('> '))  { out.push('<blockquote>'+inline(t.slice(2))+'</blockquote>'); i++; continue; }
+    if (/^[-*]\s/.test(t)){
+      const items = [];
+      while (i < lines.length && /^[-*]\s/.test(lines[i].trim())){
+        items.push(lines[i].trim().slice(2)); i++;
+      }
+      out.push('<ul>' + items.map(x => '<li>'+inline(x)+'</li>').join('') + '</ul>');
+      continue;
+    }
+    if (/^\d+\.\s/.test(t)){
+      const items = [];
+      while (i < lines.length && /^\d+\.\s/.test(lines[i].trim())){
+        items.push(lines[i].trim().replace(/^\d+\.\s/,'')); i++;
+      }
+      out.push('<ol>' + items.map(x => '<li>'+inline(x)+'</li>').join('') + '</ol>');
+      continue;
+    }
+    out.push('<p>'+inline(t)+'</p>');
+    i++;
+  }
+  return out.join('\n');
+}
+
+/* ---------- copy / publish ---------- */
+async function copyText(text, label){
+  try { await navigator.clipboard.writeText(text); }
+  catch(e){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); ta.remove();
+  }
+  flash(label + 'をコピーしました');
+}
+
+function trimToX(s, limit = 280){
+  let out = '', n = 0;
+  for (const ch of s){
+    const w = ch.codePointAt(0) < 128 ? 1 : 2;
+    if (n + w > limit - 1) return out.trimEnd() + '…';
+    out += ch; n += w;
+  }
+  return out;
+}
+function forX(n){
+  const title = displayTitle(n);
+  const body = (n.body || '').trim();
+  return trimToX(body ? title + '\n\n' + body : title, 280);
+}
+function splitThread(n, limit = 280){
+  const body = (n.body || '').trim();
+  const title = displayTitle(n);
+  const full = body ? title + '\n\n' + body : title;
+  const parts = [];
+  let cur = '', w = 0;
+  for (const ch of full){
+    const cw = ch.codePointAt(0) < 128 ? 1 : 2;
+    if (w + cw > limit){ parts.push(cur); cur = ''; w = 0; }
+    cur += ch; w += cw;
+  }
+  if (cur) parts.push(cur);
+  if (parts.length <= 1) return parts;
+  const total = parts.length;
+  return parts.map((p, i) => {
+    const prefix = `${i+1}/${total} `;
+    let pw = 0;
+    for (const ch of prefix) pw += ch.codePointAt(0) < 128 ? 1 : 2;
+    let out = '', w2 = pw;
+    for (const ch of p){
+      const cw = ch.codePointAt(0) < 128 ? 1 : 2;
+      if (w2 + cw > limit) break;
+      out += ch; w2 += cw;
+    }
+    return prefix + out;
+  });
+}
+
+/* ---------- image ---------- */
+async function handleImage(file){
+  if (!file || !currentId) return;
+  const id = 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+  await putImage(id, file);
+  const n = getNote(currentId);
+  if (!n) return;
+  n.body = (n.body || '') + `\n\n![image](${id})\n`;
+  n.updated = nowISO();
+  persist();
+  el.body.value = n.body;
+  renderPreview();
+  flash('画像を追加しました');
+}
+
+/* ---------- export / import ---------- */
+async function exportAll(){
+  const images = {};
+  try {
+    const all = await getAllImages();
+    for (let i = 0; i < all.keys.length; i++){
+      const blob = all.vals[i];
+      if (!blob) continue;
+      const buf = await blob.arrayBuffer();
+      const bytes = new Uint8Array(buf);
+      let bin = '';
+      const chunk = 0x8000;
+      for (let j = 0; j < bytes.length; j += chunk){
+        bin += String.fromCharCode.apply(null, bytes.subarray(j, j + chunk));
+      }
+      images[all.keys[i]] = { type: blob.type, data: btoa(bin) };
+    }
+  } catch(e){}
+
+  const data = { app: 'koikoi', version: 2, notes, images };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `koikoi-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  flash('書き出しました');
+}
+
+async function importFile(file){
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const obj = JSON.parse(r.result);
+      const arr = Array.isArray(obj) ? obj : (obj.notes || []);
+      let added = 0, updated = 0;
+      for (const n of arr){
+        if (!n || !n.id) continue;
+        const i = notes.findIndex(x => x.id === n.id);
+        if (i === -1){ notes.push(n); added++; }
+        else if ((n.updated || '') > (notes[i].updated || '')){ notes[i] = n; updated++; }
+      }
+      if (obj.images){
+        for (const [id, img] of Object.entries(obj.images)){
+          const bin = atob(img.data);
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          await putImage(id, new Blob([bytes], { type: img.type }));
+        }
+      }
+      persist(); renderList();
+      flash(`追加 ${added} / 更新 ${updated}`);
+    } catch(e){ flash('読み込みに失敗しました'); }
+  };
+  r.readAsText(file);
+}
+
+/* ---------- theme ---------- */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  el.themeBtn.textContent = t === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem(TKEY, t);
+  document.querySelector('meta[name="theme-color"]')
+    .setAttribute('content', t === 'dark' ? '#191919' : '#ffffff');
+}
+
+/* ---------- events ---------- */
+el.newBtn.addEventListener('click', () => {
+  const n = { id: uid(), title: '', body: '', tags: [], created: nowISO(), updated: nowISO(), deleted: false };
+  notes.unshift(n);
+  persist();
+  showTrash = false; selectedTag = null;
+  openNote(n.id);
+  setTimeout(() => el.title.focus(), 280);
+});
+
+el.search.addEventListener('input', renderList);
+el.trashBtn.addEventListener('click', () => { showTrash = !showTrash; renderList(); });
+el.backBtn.addEventListener('click', () => { document.body.dataset.view = 'list'; renderList(); });
+el.modeBtn.addEventListener('click', () => {
+  mode = mode === 'edit' ? 'preview' : 'edit';
+  if (mode === 'preview') renderPreview();
+  applyMode();
+});
+el.themeBtn.addEventListener('click', () => {
+  applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
+el.menuBtn.addEventListener('click', () => { el.menu.hidden = !el.menu.hidden; });
+document.addEventListener('click', e => {
+  if (!el.menu.hidden && !el.menu.contains(e.target) && e.target !== el.menuBtn) el.menu.hidden = true;
+});
+
+el.menu.addEventListener('click', async e => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const act = btn.dataset.act;
+  const n = getNote(currentId);
+  el.menu.hidden = true;
+  if (!n && act !== 'import') return;
+
+  if (act === 'copyTitle') copyText(displayTitle(n), 'タイトル');
+  if (act === 'copyBody')  copyText(n.body || '', '本文');
+  if (act === 'copyX')     copyText(forX(n), 'X用テキスト');
+  if (act === 'copyThread') copyText(splitThread(n).join('\n\n---\n\n'), 'スレッド');
+  if (act === 'share'){
+    const text = (n.body || '').trim() || displayTitle(n);
+    if (navigator.share){ try { await navigator.share({ title: displayTitle(n), text }); } catch(e){} }
+    else copyText(text, '本文');
+  }
+  if (act === 'image') el.imageInput.click();
+  if (act === 'export') exportAll();
+  if (act === 'import') el.fileInput.click();
+  if (act === 'delete'){
+    n.deleted = true; n.updated = nowISO();
+    persist();
+    document.body.dataset.view = 'list';
+    renderList();
+    flash('ゴミ箱へ移動しました');
+  }
+});
+
+el.fileInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) importFile(f);
+  e.target.value = '';
+});
+el.imageInput.addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (f) handleImage(f);
+  e.target.value = '';
+});
+
+el.title.addEventListener('input', () => { if (currentId) updateNote(currentId, { title: el.title.value }); });
+el.body.addEventListener('input', () => { if (currentId) updateNote(currentId, { body: el.body.value }); });
+
+/* ---------- init ---------- */
+load();
+const savedTheme = localStorage.getItem(TKEY)
+  || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+applyTheme(savedTheme);
+applyMode();
+renderList();
+if (window.innerWidth > 760 && notes.length){
+  openNote(notes.filter(n => !n.deleted)
+    .sort((a,b) => (b.updated||'').localeCompare(a.updated||''))[0]?.id);
+}
+})();

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+OUT="koikoi-handoff"
+rm -rf "$OUT"
+mkdir -p "$OUT/prompts" "$OUT/src"
+
+# ドキュメント
+cp README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
+   DECISIONS.md TROUBLESHOOTING.md MANIFEST.md STATE.json \
+   make-handoff.sh "$OUT/" 2>/dev/null || true
+cp prompts/*.md "$OUT/prompts/" 2>/dev/null || true
+
+# ソース
+mkdir -p "$OUT/src/Shared" "$OUT/src/Mac" "$OUT/src/iOS" "$OUT/src/PWA"
+mkdir -p "$OUT/src/.devcontainer" "$OUT/src/.github/workflows"
+
+cp project.yml              "$OUT/src/"
+cp .devcontainer/devcontainer.json "$OUT/src/.devcontainer/"
+cp .github/workflows/build.yml     "$OUT/src/.github/workflows/"
+cp Shared/*.swift           "$OUT/src/Shared/"
+cp Mac/*.swift Mac/*.entitlements  "$OUT/src/Mac/"
+cp iOS/*.swift              "$OUT/src/iOS/"
+cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js \
+   PWA/manifest.webmanifest PWA/icons.html "$OUT/src/PWA/"
+
+# アーカイブ
+zip -r "${OUT}.zip" "$OUT" -x "*/.*" >/dev/null
+echo "✅ ${OUT}.zip を作成しました"
+ls -lh "${OUT}.zip"

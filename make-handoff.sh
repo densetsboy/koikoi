@@ -6,7 +6,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/prompts" "$OUT/src"
 
 # ドキュメント
-cp README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
+cp SYNC.md README.md HANDOFF.md CLAUDE.md TASKS.md ENVIRONMENT.md \
    DECISIONS.md TROUBLESHOOTING.md MANIFEST.md STATE.json \
    make-handoff.sh "$OUT/" 2>/dev/null || true
 cp prompts/*.md "$OUT/prompts/" 2>/dev/null || true
@@ -21,7 +21,7 @@ cp .github/workflows/build.yml     "$OUT/src/.github/workflows/"
 cp Shared/*.swift           "$OUT/src/Shared/"
 cp Mac/*.swift Mac/*.entitlements  "$OUT/src/Mac/"
 cp iOS/*.swift              "$OUT/src/iOS/"
-cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js \
+cp PWA/index.html PWA/styles.css PWA/app.js PWA/sw.js PWA/sw-register.js PWA/sync.js PWA/sync-ui.js \
    PWA/manifest.webmanifest PWA/icons.html "$OUT/src/PWA/"
 
 # アーカイブ

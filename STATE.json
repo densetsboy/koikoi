@@ -15,7 +15,7 @@
   "data_model": {
     "format": "markdown+frontmatter",
     "fields": ["id", "title", "tags", "created", "updated", "deleted"],
-    "sync": "manual-json"
+    "sync": "github-private-encrypted (optional), manual-json"
   },
   "constraints": [
     "no-server",

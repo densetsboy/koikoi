@@ -14,6 +14,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Sync tests (JavaScript)
+        run: node --test tests/sync.test.js
+
   mac:
     runs-on: macos-15-intel
     steps:
@@ -24,6 +31,10 @@ jobs:
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Sync tests (Swift)
+        run: |
+          swiftc -parse-as-library Shared/Note.swift Shared/NoteStore.swift Shared/SyncEngine.swift tests/SyncTests.swift -o "$RUNNER_TEMP/sync-tests"
+          "$RUNNER_TEMP/sync-tests" tests/vectors.json
       - run: xcodegen generate
       - name: Build Mac
         run: |
@@ -63,7 +74,7 @@ jobs:
         with: { name: ios, path: koikoi.ipa }
 
   release:
-    needs: [mac, ios]
+    needs: [test, mac, ios]
     if: github.ref == 'refs/heads/main'
     permissions:
       contents: write

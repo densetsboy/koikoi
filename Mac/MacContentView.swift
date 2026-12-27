@@ -88,6 +88,7 @@ struct SidebarView: View {
                 Text("\(store.notes.filter { !$0.isDeleted }.count)")
                     .font(.system(size: 11)).foregroundStyle(Theme.sub(scheme))
                 Spacer()
+                SyncButton().buttonStyle(.plain).font(.system(size: 12))
                 ThemeToggle()
             }.padding(.horizontal, 16).padding(.vertical, 10)
         }

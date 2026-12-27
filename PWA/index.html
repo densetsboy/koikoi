@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- 通信先の制限。外部へ接続する機能を足すときは connect-src にその接続先だけを追加する -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -32,6 +32,7 @@
       <button id="trashBtn" class="icon-btn" aria-label="ゴミ箱">🗑</button>
       <span id="count" class="count">0</span>
       <span class="spacer"></span>
+      <button id="syncBtn" class="icon-btn sync-btn" data-state="off" aria-label="同期">⇅</button>
       <button id="themeBtn" class="icon-btn" aria-label="テーマ">🌙</button>
     </div>
   </aside>
@@ -72,6 +73,28 @@
   </main>
 
 </div>
+<dialog id="syncDialog" class="sync-dialog">
+  <h2>同期</h2>
+  <form id="syncForm">
+    <div id="syncSetup">
+      <p>あなたの GitHub の非公開リポジトリに、この端末で暗号化してから保存します。どの端末でも同じ3つを入力してください。</p>
+      <label>リポジトリ<input id="syncRepo" placeholder="名前/koikoi-data" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
+      <label>アクセスキー<input id="syncToken" type="password" placeholder="github_pat_…" autocomplete="off" required></label>
+      <label>合言葉（10文字以上）<input id="syncPass" type="password" autocomplete="off" minlength="10" required></label>
+      <p class="note">合言葉は GitHub にも送られず、忘れると保存先のデータは読めません。端末内のメモは残ります。</p>
+      <p id="syncMsg" class="msg" role="status"></p>
+      <button id="syncConnect" class="primary">同期を始める</button>
+    </div>
+    <div id="syncOn" hidden>
+      <p id="syncInfo" role="status"></p>
+      <button type="button" id="syncNow" class="primary">今すぐ同期</button>
+      <button type="button" id="syncOff" class="plain">この端末の同期をオフ</button>
+    </div>
+    <button type="button" id="syncClose" class="plain">閉じる</button>
+  </form>
+</dialog>
+<script src="sync.js"></script>
+<script src="sync-ui.js"></script>
 <script src="app.js"></script>
 <script src="sw-register.js"></script>
 </body>

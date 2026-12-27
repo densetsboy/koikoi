@@ -1,6 +1,7 @@
 # CLAUDE.md — koikoi
 
 Claude は作業前に必ず `HANDOFF.md` と `TASKS.md` も参照すること。
+新しい依頼は `ORCHESTRATION.md` の分担（Grok Bot・Claude・Fellow）で進めること。
 
 ## プロジェクト
 

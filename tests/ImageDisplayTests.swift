@@ -58,9 +58,6 @@ struct Host: View {
             check(!showsRed(view), "\(label): 届く前は表示されない")
             let url = folder.appendingPathComponent(name)
             try redImage(type).write(to: url)
-            print("info \(label): NSImage(contentsOfFile:) =", NSImage(contentsOfFile: url.path) != nil)
-            model.objectWillChange.send()
-            print("info \(label): 通知だけで再描画 =", showsRed(view))
             model.revision += 1
             check(showsRed(view), "\(label): 届いたら表示される")
         }

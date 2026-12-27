@@ -56,9 +56,8 @@ enum MDBlock {
         case .rule:
             Rectangle().fill(Theme.border(scheme)).frame(height: 1).padding(.vertical, 6)
         case .image(let alt, let path):
-            // Web 版の画像は拡張子の無い名前で届くので、ファイル名ではなく中身から形式を判定する
-            if let data = try? Data(contentsOf: imagesURL.appendingPathComponent((path as NSString).lastPathComponent)),
-               let img = PlatformImage(data: data) {
+            if let img = PlatformImage(contentsOfFile:
+                imagesURL.appendingPathComponent((path as NSString).lastPathComponent).path) {
                 #if os(macOS)
                 Image(nsImage: img).resizable().scaledToFit().frame(maxWidth: 600).cornerRadius(8)
                 #else

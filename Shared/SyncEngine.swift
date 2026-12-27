@@ -403,7 +403,7 @@ struct GitHubRemote: SyncRemote {
                 if have, files[path] == nil {
                     if let d = local.syncReadImage(name) {
                         _ = try await remote.put(path, try SyncCrypto.seal(key, path, d), version: nil)
-                    } else { result.skipped += 1 }
+                    }
                 } else if !have, let v = files[path] {
                     try local.syncWriteImage(name, try SyncCrypto.open(key, path, try await remote.get(path, version: v)))
                 }

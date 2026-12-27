@@ -367,8 +367,7 @@ function splitThread(n, limit = 280){
 async function handleImage(file){
   if (!file || !currentId) return;
   const id = 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
-  /* 選んだファイルへの参照ではなく中身を保存する。Safari では、後から読めなくなることがある */
-  await putImage(id, new Blob([await file.arrayBuffer()], { type: file.type }));
+  await putImage(id, file);
   const n = getNote(currentId);
   if (!n) return;
   n.body = (n.body || '') + `\n\n![image](${id})\n`;
@@ -557,11 +556,7 @@ const syncLocal = {
     return true;
   },
   hasImage: async name => !!(await getImage(name)),
-  readImage: async name => {
-    const b = await getImage(name);
-    try { return b ? new Uint8Array(await b.arrayBuffer()) : null; }
-    catch(e){ return null; } /* 1枚読めなくても、ほかの同期は止めない */
-  },
+  readImage: async name => { const b = await getImage(name); return b ? new Uint8Array(await b.arrayBuffer()) : null; },
   writeImage: async (name, bytes) => { await putImage(name, new Blob([bytes], { type: sniffImage(bytes) })); renderPreview(); }
 };
 let composing = false;

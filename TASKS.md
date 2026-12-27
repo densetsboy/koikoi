@@ -8,9 +8,9 @@
   - 完了条件: `Build & Release` の全ジョブが success
 - [ ] **T02** Mac アプリをローカルビルドして起動
   - 完了条件: ウィンドウが出て、ノート作成→入力→再起動で残っている
-- [ ] **T03** PWA を Codespaces `:8080` で開く
+- [x] **T03** PWA を Codespaces `:8080` で開く（2026-12-27、Codespaces の代わりに同じ `http.server` 起動 + Chromium で確認）
   - 完了条件: コンソールエラー0、ノート作成→リロードで残る
-- [ ] **T04** iPhone Safari で PWA をホーム画面追加 → 機内モードで起動
+- [x] **T04** iPhone Safari で PWA をホーム画面追加 → 機内モードで起動（2026-12-27、本人が iPhone で確認）
   - 完了条件: オフラインで起動し、入力できる
 - [x] **T05** Releases の4URLが全部 200 を返す（2026-12-27 確認）
   - `koikoi-mac.zip` / `koikoi.ipa` / `altstore-source.json` / Pages index

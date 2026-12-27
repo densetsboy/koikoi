@@ -55,10 +55,6 @@ struct KoikoiPond: View {
     }
 }
 
-enum KoikoiTone {
-    case red, ink, pale, gold, shine, fin
-}
-
 struct KoikoiFish {
     enum Kind { case sanke, kohaku, ogon }
 

@@ -187,7 +187,9 @@ final class NoteStore: ObservableObject {
         let start = t.index(t.startIndex, offsetBy: 4)
         guard let end = t.range(of: "\n---\n", range: start..<t.endIndex) else { return Note(body: t) }
         let head = String(t[start..<end.lowerBound])
-        let body = String(t[end.upperBound...])
+        // encode が frontmatter の後に入れる空行1つを取り除く
+        var body = String(t[end.upperBound...])
+        if body.hasPrefix("\n") { body.removeFirst() }
         let iso = ISO8601DateFormatter()
 
         var dict: [String: String] = [:]
@@ -235,24 +237,23 @@ final class NoteStore: ObservableObject {
         let body = n.body.trimmingCharacters(in: .whitespacesAndNewlines)
         let title = n.displayTitle
         let full = body.isEmpty ? title : title + "\n\n" + body
-        var parts: [String] = []; var current = ""; var currentWeight = 0
-        for ch in full {
-            let w = ch.isASCII ? 1 : 2
-            if currentWeight + w > limit { parts.append(current); current = ""; currentWeight = 0 }
-            current.append(ch); currentWeight += w
-        }
-        if !current.isEmpty { parts.append(current) }
-        let total = parts.count
-        if total <= 1 { return parts }
-        return parts.enumerated().map { i, p in
-            let prefix = "\(i+1)/\(total) "
-            var out = ""; var w = prefix.unicodeScalars.reduce(0) { $0 + ($1.isASCII ? 1 : 2) }
-            for ch in p {
-                let cw = ch.isASCII ? 1 : 2
-                if w + cw > limit { break }
-                out.append(ch); w += cw
+        if full.reduce(0, { $0 + ($1.isASCII ? 1 : 2) }) <= limit { return [full] }
+        // "1/N " の分を先に差し引いて分割する。N の桁数が想定を超えたら桁を増やしてやり直す
+        var digits = 1
+        while true {
+            let room = limit - (digits * 2 + 2)
+            var parts: [String] = []; var current = ""; var currentWeight = 0
+            for ch in full {
+                let w = ch.isASCII ? 1 : 2
+                if currentWeight + w > room { parts.append(current); current = ""; currentWeight = 0 }
+                current.append(ch); currentWeight += w
             }
-            return prefix + out
+            if !current.isEmpty { parts.append(current) }
+            let total = parts.count
+            if String(total).count <= digits {
+                return parts.enumerated().map { i, p in "\(i+1)/\(total) \(p)" }
+            }
+            digits += 1
         }
     }
 

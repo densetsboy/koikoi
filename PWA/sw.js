@@ -1,4 +1,4 @@
-const CACHE = 'koikoi-v2';
+const CACHE = 'koikoi-v3';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './manifest.webmanifest',

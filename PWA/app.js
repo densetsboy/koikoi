@@ -320,28 +320,22 @@ function splitThread(n, limit = 280){
   const body = (n.body || '').trim();
   const title = displayTitle(n);
   const full = body ? title + '\n\n' + body : title;
-  const parts = [];
-  let cur = '', w = 0;
-  for (const ch of full){
-    const cw = ch.codePointAt(0) < 128 ? 1 : 2;
-    if (w + cw > limit){ parts.push(cur); cur = ''; w = 0; }
-    cur += ch; w += cw;
-  }
-  if (cur) parts.push(cur);
-  if (parts.length <= 1) return parts;
-  const total = parts.length;
-  return parts.map((p, i) => {
-    const prefix = `${i+1}/${total} `;
-    let pw = 0;
-    for (const ch of prefix) pw += ch.codePointAt(0) < 128 ? 1 : 2;
-    let out = '', w2 = pw;
-    for (const ch of p){
-      const cw = ch.codePointAt(0) < 128 ? 1 : 2;
-      if (w2 + cw > limit) break;
-      out += ch; w2 += cw;
+  const weight = ch => ch.codePointAt(0) < 128 ? 1 : 2;
+  if ([...full].reduce((a, ch) => a + weight(ch), 0) <= limit) return [full];
+  // "1/N " の分を先に差し引いて分割する。N の桁数が想定を超えたら桁を増やしてやり直す
+  for (let digits = 1; ; digits++){
+    const room = limit - (digits * 2 + 2);
+    const parts = [];
+    let cur = '', w = 0;
+    for (const ch of full){
+      const cw = weight(ch);
+      if (w + cw > room){ parts.push(cur); cur = ''; w = 0; }
+      cur += ch; w += cw;
     }
-    return prefix + out;
-  });
+    if (cur) parts.push(cur);
+    const total = parts.length;
+    if (String(total).length <= digits) return parts.map((p, i) => `${i+1}/${total} ${p}`);
+  }
 }
 
 /* ---------- image ---------- */

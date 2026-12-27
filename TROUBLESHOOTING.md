@@ -38,7 +38,7 @@
 | データが消えた | ブラウザのサイトデータ削除 | 仕様。JSON export で運用回避 |
 | `prompt()` が反応しない | iOS standalone の制約 | T11 で独自モーダルに置換 |
 | 画像が出ない | IndexedDB 未保存 | DevTools → Application → IndexedDB を確認 |
-| 古いUIが出る | SWキャッシュ | `CACHE` 名を `koikoi-v3` に上げる |
+| 古いUIが出る | SWキャッシュ | `CACHE` 名を `koikoi-v4` のように上げる |
 
 ## データ
 

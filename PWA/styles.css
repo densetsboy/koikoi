@@ -96,6 +96,10 @@ body[data-mode="preview"] .preview{display:block}
 .md hr{border:none;border-top:1px solid var(--border);margin:20px 0}
 .md a{color:var(--accent)}
 .md img{max-width:100%;border-radius:8px;margin:6px 0}
+.img-size{display:flex;align-items:center;gap:10px;max-width:320px;margin:6px 0 0;
+  color:var(--sub);font-size:12px}
+.img-size input{flex:1;min-width:0;height:32px;margin:0;accent-color:var(--accent);touch-action:pan-y}
+.img-size span{min-width:38px;text-align:right}
 
 .menu{position:absolute;top:52px;right:12px;z-index:50;min-width:240px;
   background:var(--panel);border:1px solid var(--border);border-radius:12px;

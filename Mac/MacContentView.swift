@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct MacContentView: View {
     @EnvironmentObject var store: NoteStore
@@ -205,6 +206,51 @@ struct TopBar: View {
     }
 }
 
+/// メモの画面の上に重ね、画像のドラッグだけを受ける。クリックと文字のドラッグは下の本文欄などへ通す（DECISIONS.md D12）
+private struct ImageDropCatcher: NSViewRepresentable {
+    let perform: ([NSItemProvider]) -> Bool
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+    func updateNSView(_ view: Catcher, context: Context) { view.perform = perform }
+
+    final class Catcher: NSView {
+        var perform: ([NSItemProvider]) -> Bool = { _ in false }
+        private var operation: NSDragOperation = []
+
+        override init(frame: NSRect) {
+            super.init(frame: frame)
+            registerForDraggedTypes([.fileURL, .png, .tiff])
+        }
+        required init?(coder: NSCoder) { fatalError() }
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+            let board = info.draggingPasteboard
+            operation = board.types?.contains(.fileURL) == true && imageFiles(board).isEmpty ? [] : .copy
+            return operation
+        }
+        override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { operation }
+        override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+            let board = info.draggingPasteboard
+            if board.types?.contains(.fileURL) == true {
+                return perform(imageFiles(board).map { NSItemProvider(object: $0) })
+            }
+            // TIFF は Web 版で表示できないブラウザがあるので、劣化のない PNG にして入れる
+            guard let png = board.data(forType: .png) ?? board.data(forType: .tiff)
+                .flatMap({ NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) }) else { return false }
+            return perform([NSItemProvider(item: png as NSData, typeIdentifier: UTType.png.identifier)])
+        }
+
+        private func imageFiles(_ board: NSPasteboard) -> [NSURL] {
+            board.readObjects(forClasses: [NSURL.self], options: [
+                .urlReadingFileURLsOnly: true,
+                .urlReadingContentsConformToTypes: [UTType.image.identifier]
+            ]) as? [NSURL] ?? []
+        }
+    }
+}
+
+private final class DroppedImages { var byOrder: [Int: String] = [:] }
+
 struct BodyPane: View {
     let noteID: UUID
     @EnvironmentObject var store: NoteStore
@@ -232,13 +278,51 @@ struct BodyPane: View {
             TagEditor(noteID: noteID)
             content
         }
+        .onDrop(of: [.fileURL, .image], isTargeted: nil, perform: drop)
+        .overlay(ImageDropCatcher(perform: drop))
+    }
+
+    /// 画像を、ドロップした順に、ドロップした時点のメモへ入れる
+    private func drop(_ providers: [NSItemProvider]) -> Bool {
+        let id = noteID, store = store, names = DroppedImages(), group = DispatchGroup()
+        for (i, p) in providers.enumerated() {
+            // 受け取ったファイルは、このクロージャを抜けると消えることがあるので、ここで写す
+            let take: (URL?) -> Void = { url in
+                let name = url.flatMap { Self.isImage($0) ? store.addImage(from: $0) : nil }
+                DispatchQueue.main.async { names.byOrder[i] = name; group.leave() }
+            }
+            if p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
+                group.enter()
+                _ = p.loadObject(ofClass: URL.self) { url, _ in take(url.map { ($0 as NSURL).filePathURL ?? $0 }) }
+            } else if let type = [UTType.png, .jpeg, .gif, .webP, .image]
+                .first(where: { p.hasItemConformingToTypeIdentifier($0.identifier) }) {
+                group.enter()
+                _ = p.loadFileRepresentation(forTypeIdentifier: type.identifier) { url, _ in take(url) }
+            }
+        }
+        group.notify(queue: .main) {
+            for i in providers.indices {
+                if let name = names.byOrder[i] { store.insertImage(noteID: id, imageName: name) }
+            }
+        }
+        return true
+    }
+
+    private static func isImage(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.contentTypeKey]))?.contentType?.conforms(to: .image) == true
     }
 
     @ViewBuilder private var content: some View {
         switch store.mode {
         case .edit: editor
-        case .preview: MarkdownView(text: bodyText, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision)
-        case .split: HSplitView { editor; MarkdownView(text: bodyText, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision) }
+        case .preview: preview
+        case .split: HSplitView { editor; preview }
+        }
+    }
+
+    private var preview: some View {
+        MarkdownView(text: bodyText, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision) {
+            store.resizeImage(noteID: noteID, line: $0, original: $1, size: $2)
         }
     }
 

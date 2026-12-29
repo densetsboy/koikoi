@@ -53,6 +53,7 @@ struct iOSEditorView: View {
     @State private var photoItem: PhotosPickerItem?
     @State private var showShare = false
     @State private var shareText = ""
+    @State private var showPreview = false
 
     var body: some View {
         let note = store.notes.first(where: { $0.id == noteID })
@@ -65,16 +66,27 @@ struct iOSEditorView: View {
 
                 TagBar(noteID: noteID).padding(.horizontal)
 
-                TextEditor(text: Binding(
-                    get: { n.body },
-                    set: { store.update(id: noteID, body: $0) }
-                )).font(.body).scrollContentBackground(.hidden).padding(.horizontal)
+                if showPreview {
+                    MarkdownView(text: n.body, imagesURL: store.imagesURL, imagesRevision: store.imagesRevision) {
+                        store.resizeImage(noteID: noteID, line: $0, original: $1, size: $2)
+                    }
+                } else {
+                    TextEditor(text: Binding(
+                        get: { n.body },
+                        set: { store.update(id: noteID, body: $0) }
+                    )).font(.body).scrollContentBackground(.hidden).padding(.horizontal)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(KoikoiPond())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showPreview.toggle() } label: {
+                    Image(systemName: showPreview ? "pencil" : "eye")
+                }.accessibilityLabel(showPreview ? "編集" : "プレビュー")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     Button("タイトルをコピー") { if let n = note { UIPasteboard.general.string = n.displayTitle } }

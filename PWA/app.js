@@ -73,7 +73,7 @@ async function putImage(id, blob){
     const tx = db.transaction(DB_STORE, 'readwrite');
     tx.objectStore(DB_STORE).put(blob, id);
     tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
+    tx.onerror = tx.onabort = () => rej(tx.error);
   });
 }
 async function getImage(id){
@@ -233,16 +233,67 @@ function renderTags(){
 }
 
 function renderPreview(){
+  if (isSizing()){ sizing.redraw = true; return; } /* 操作中に描き直すとスライダーが消える */
   const n = getNote(currentId);
   el.preview.innerHTML = renderMarkdown(n ? n.body : '');
+  const lines = String(n ? n.body : '').split('\n');
   el.preview.querySelectorAll('img').forEach(async img => {
     /* Mac / iPhone 版から同期した画像は images/xxx.png の形で参照されている */
     const src = img.getAttribute('src') || '';
     const id = img.dataset.imgId || (src.startsWith('images/') ? src.slice(7) : '');
+    if (img.dataset.size) img.style.width = img.dataset.size + '%';
     if (!id) return;
     const blob = await getImage(id);
-    if (blob) img.src = URL.createObjectURL(blob);
+    if (!blob) return;
+    img.src = URL.createObjectURL(blob);
+    if (img.isConnected) addSizer(img, n.id, lines[img.dataset.line]);
   });
+}
+
+/* ---------- 画像の表示サイズ ---------- */
+let sizing = null; /* 操作中のスライダー { noteId, input, redraw } */
+function isSizing(){
+  return !!sizing && sizing.noteId === currentId && sizing.input.isConnected;
+}
+/* 画像の上にスライダーを付ける。動かす間は表示だけを変え、離したときに本文の1行を書き換える */
+function addSizer(img, noteId, original){
+  const line = Number(img.dataset.line);
+  let size = Number(img.dataset.size) || null;
+  const row = document.createElement('div');
+  row.className = 'img-size';
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'range', min: 10, max: 100, step: 5, value: size || 100 });
+  input.setAttribute('aria-label', '画像の大きさ');
+  const label = document.createElement('span');
+  const show = v => { img.style.width = v ? v + '%' : ''; label.textContent = (v || 100) + '%'; };
+  const begin = () => { if (!sizing || sizing.input !== input) sizing = { noteId, input, redraw: false }; };
+  const finish = keep => {
+    if (!sizing || sizing.input !== input) return;
+    let redraw = sizing.redraw;
+    sizing = null;
+    const v = Number(input.value), n = getNote(noteId);
+    if (keep && n && v !== (size || 100)){
+      const lines = (n.body || '').split('\n');
+      if (lines[line] === original){
+        original = lines[line] = withImageSize(original, v);
+        size = v;
+        updateNote(noteId, { body: lines.join('\n') });
+        if (noteId === currentId) el.body.value = n.body; /* 入力欄が古いままだと次の入力で消える */
+      } else redraw = true;
+    }
+    input.value = size || 100;
+    show(size);
+    if (redraw) renderPreview();
+  };
+  input.addEventListener('pointerdown', begin);
+  input.addEventListener('input', () => { begin(); show(Number(input.value)); });
+  input.addEventListener('change', () => { begin(); finish(true); });
+  input.addEventListener('pointerup', () => setTimeout(() => finish(true)));
+  input.addEventListener('pointercancel', () => finish(false)); /* 縦スクロールに切り替わった */
+  input.addEventListener('blur', () => finish(true));
+  show(size);
+  row.append(input, label);
+  img.before(row); /* 画像の下に置くと、動かす間にスライダーの位置がずれる */
 }
 
 function applyMode(){
@@ -260,6 +311,17 @@ function inline(s){
   t = t.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (all, label, href) =>
     isWebLink(href) ? `<a href="${href}" target="_blank" rel="noopener noreferrer">${label}</a>` : label);
   return t;
+}
+
+/* 表示サイズは画像行の [ ] の末尾に「|50」の形で書く（本文の幅に対する%。Shared/MarkdownView.swift と同じ規則） */
+const SIZE_RE = /\|([1-9][0-9]|100)$/;
+function imageSize(text){
+  const m = text.match(SIZE_RE);
+  return m ? { alt: text.slice(0, m.index), size: Number(m[1]) } : { alt: text, size: null };
+}
+function withImageSize(line, size){
+  const from = line.indexOf('![') + 2, to = line.indexOf(']', from);
+  return line.slice(0, from) + imageSize(line.slice(from, to)).alt + '|' + size + line.slice(to);
 }
 
 function renderMarkdown(src){
@@ -280,9 +342,10 @@ function renderMarkdown(src){
 
     const im = t.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (im){
-      const alt = im[1], src2 = im[2];
-      if (src2.startsWith('img_')) out.push(`<img alt="${esc(alt)}" data-img-id="${esc(src2)}">`);
-      else if (isLocalImage(src2)) out.push(`<img alt="${esc(alt)}" src="${esc(src2)}">`);
+      const { alt, size } = imageSize(im[1]), src2 = im[2];
+      const at = ` data-line="${i}"` + (size ? ` data-size="${size}"` : '');
+      if (src2.startsWith('img_')) out.push(`<img alt="${esc(alt)}" data-img-id="${esc(src2)}"${at}>`);
+      else if (isLocalImage(src2)) out.push(`<img alt="${esc(alt)}" src="${esc(src2)}"${at}>`);
       else if (isWebLink(src2)) out.push(`<p><a href="${esc(src2)}" target="_blank" rel="noopener noreferrer">画像: ${esc(alt || src2)}</a></p>`);
       else out.push(`<p>${esc(alt)}</p>`);
       i++; continue;
@@ -364,18 +427,39 @@ function splitThread(n, limit = 280){
 }
 
 /* ---------- image ---------- */
-async function handleImage(file){
-  if (!file || !currentId) return;
+async function handleImage(file, noteId = currentId){
+  if (!file || !noteId) return;
   const id = 'img_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
   await putImage(id, file);
-  const n = getNote(currentId);
+  const n = getNote(noteId); /* 保存を待つ間に別のメモを開いても、元のメモに入れる */
   if (!n) return;
   n.body = (n.body || '') + `\n\n![image](${id})\n`;
   n.updated = nowISO();
   persist();
-  el.body.value = n.body;
-  renderPreview();
+  if (noteId === currentId){
+    const from = el.body.selectionStart, to = el.body.selectionEnd;
+    el.body.value = n.body;
+    if (document.activeElement === el.body) el.body.setSelectionRange(from, to);
+    renderPreview();
+  }
   flash('画像を追加しました');
+}
+async function isImageFile(file){
+  if (!file.size) return false;
+  if (file.type.startsWith('image/')) return true;
+  try { return sniffImage(new Uint8Array(await file.slice(0, 16).arrayBuffer())).startsWith('image/'); }
+  catch(e){ return false; } /* フォルダは読めない */
+}
+async function dropImages(files, noteId){
+  let skipped = false, failed = false;
+  for (const f of files){
+    try {
+      if (await isImageFile(f)) await handleImage(f, noteId);
+      else skipped = true;
+    } catch(e){ failed = true; }
+  }
+  if (failed) flash('画像を追加できませんでした');
+  else if (skipped) flash('画像以外は追加できません');
 }
 
 /* ---------- export / import ---------- */
@@ -512,6 +596,24 @@ el.imageInput.addEventListener('change', e => {
   e.target.value = '';
 });
 
+/* 画像のドラッグ＆ドロップ。この画面の中から始まったドラッグと、文字のドラッグには手を出さない */
+let ownDrag = false;
+document.addEventListener('dragstart', () => { ownDrag = true; });
+document.addEventListener('dragend', () => { ownDrag = false; });
+const dropTarget = e => currentId && e.target.closest && e.target.closest('#pane') ? currentId : null;
+const hasFiles = e => !ownDrag && !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+document.addEventListener('dragover', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = dropTarget(e) ? 'copy' : 'none';
+});
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); /* 画像のページへ移動させない */
+  const noteId = dropTarget(e);
+  if (noteId) dropImages([...e.dataTransfer.files], noteId);
+});
+
 el.title.addEventListener('input', () => { if (currentId) updateNote(currentId, { title: el.title.value }); });
 el.body.addEventListener('input', () => { if (currentId) updateNote(currentId, { body: el.body.value }); });
 
@@ -544,7 +646,7 @@ const syncLocal = {
   replace(n, expected){
     const i = notes.findIndex(x => x.id === n.id);
     if (i < 0 || encodeNote(notes[i]) !== expected) return false;
-    if (n.id === currentId && composing) return false; /* 日本語変換中は次回に回す */
+    if (n.id === currentId && (composing || isSizing())) return false; /* 日本語変換中とサイズの操作中は次回に回す */
     notes[i] = n; persist({ fromSync: true }); refreshAfterSync();
     return true;
   },
